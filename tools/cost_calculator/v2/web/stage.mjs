@@ -277,6 +277,7 @@ export class Stage {
   line_costs(r) {
     label(this.svg, 60, 50, 'COST PER MINUTE OF EACH LINE', 'st-eyebrow');
     const lines = r.lines.filter(line => line.value > 0).sort((a, b) => b.value - a.value);
+    if (!lines.length) return;
     const max = lines[0].value;
     lines.forEach((line, i) => {
       const y = 90 + i * 70;

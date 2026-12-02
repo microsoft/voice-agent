@@ -4,7 +4,9 @@ import test from 'node:test';
 import {callDrivers} from '../web/inputs.mjs';
 import {priceCall, walkProfile} from '../web/pricing.mjs';
 import {BYO_SPEECH, SCHEMES, schemeById} from '../web/rate-card.mjs';
+import {renderBill, renderCompare, renderCurve} from '../web/result.mjs';
 import {price, simulate} from '../web/response-model.mjs';
+import {Stage} from '../web/stage.mjs';
 
 const golden = JSON.parse(readFileSync(new URL('./response_golden.json', import.meta.url), 'utf8'));
 const close = (actual, expected, label) => assert.ok(
@@ -107,4 +109,69 @@ test('BYOM prices only what the voice agent bills: STT and TTS at the BYO rate, 
   // PTU is how a customer may pay for their own deployment, not a hosting the page prices.
   assert.ok(!SCHEMES.some(scheme => scheme.hosting !== 'managed' && scheme.hosting !== 'byom'));
   assert.equal(priceCall({}, schemeById('lite-speech')).extra, null);
+});
+
+function withFakeDom(fn) {
+  const prevDoc = globalThis.document, prevMM = globalThis.matchMedia;
+  const makeEl = tag => ({
+    tag, className: '', textContent: '', style: {}, dataset: {}, attrs: {}, children: [],
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    append(...nodes) { this.children.push(...nodes); },
+    replaceChildren(...nodes) { this.children = [...nodes]; },
+    addEventListener() {},
+  });
+  const tip = makeEl('div');
+  globalThis.document = {
+    createElement: tag => makeEl(tag),
+    createElementNS: (_ns, tag) => makeEl(tag),
+    getElementById: () => tip,
+  };
+  globalThis.matchMedia = () => ({matches: true});
+  try { return fn(makeEl); } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+    if (prevMM === undefined) delete globalThis.matchMedia; else globalThis.matchMedia = prevMM;
+  }
+}
+
+function collectAttrValues(node, out = []) {
+  for (const v of Object.values(node.attrs ?? {})) out.push(v);
+  for (const v of Object.values(node.style ?? {})) out.push(String(v));
+  for (const child of node.children ?? []) collectAttrValues(child, out);
+  return out;
+}
+
+test('zero-cost BYOM (0% caller and agent talk) renders bill, compare and curve without crashing or NaN', () => {
+  withFakeDom(makeEl => {
+    const params = {callerTalkPercent: 0, agentTalkPercent: 0};
+    const scheme = schemeById('gpt-4.1@byom');
+    const priced = priceCall(params, scheme);
+    assert.equal(priced.perCall, 0);
+
+    const bill = makeEl('div');
+    bill.append(makeEl('div')); // stale row from an earlier non-zero state
+    renderBill(bill, priced);
+    assert.equal(bill.children.length, 0);
+
+    const compare = makeEl('div');
+    renderCompare(compare, params, 'gpt-4.1@byom', ['gpt-4.1@byom', 'gpt-6-luna@byom']);
+    assert.equal(compare.children.length, 2);
+    assert.ok(!collectAttrValues(compare).some(v => v.includes('NaN')), collectAttrValues(compare).join(', '));
+
+    const curve = makeEl('div');
+    renderCurve(curve, params, scheme);
+    assert.equal(curve.children.length, 1);
+    assert.ok(!collectAttrValues(curve).some(v => v.includes('NaN')), collectAttrValues(curve).join(', '));
+  });
+});
+
+test('Stage.line_costs handles zero-cost BYOM without throwing', () => {
+  withFakeDom(makeEl => {
+    const params = {callerTalkPercent: 0, agentTalkPercent: 0};
+    const scheme = schemeById('gpt-4.1@byom');
+    const priced = priceCall(params, scheme);
+    const svg = makeEl('svg');
+    const stage = new Stage(svg);
+    stage.show('line_costs', priced, scheme);
+    assert.ok(svg.children.some(child => child.textContent === 'COST PER MINUTE OF EACH LINE'));
+  });
 });

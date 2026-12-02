@@ -253,6 +253,25 @@ def main() -> None:
         assert shared.locator("#input-error").is_visible() and "foo" in note and "minutes" in note, note
         assert shared.evaluate("costDemo.state()")["params"]["stages"] == 4
         shared.screenshot(path=str(ARTIFACTS / "06_shared_link.png"))
+
+        # Zero-cost BYOM (0% caller and 0% agent talk) must initialize cleanly with no NaN SVG/CSS values.
+        shared.goto(f"{args.url}/?option=gpt-4.1%40byom&callerTalkPercent=0&agentTalkPercent=0")
+        shared.wait_for_selector('.tree-row[data-node="price"]')
+        shared.wait_for_function("() => Boolean(window.costDemo)")
+        assert shared.locator("#price-now").inner_text() == "0.00 ¢/min", shared.locator("#price-now").inner_text()
+        assert shared.locator("#bill > *").count() == 0
+        assert not shared.evaluate(
+            "() => [...document.querySelectorAll('#curve svg, #curve svg *')].some(el => "
+            "[...el.attributes].some(a => a.value.includes('NaN')))"
+        ), "NaN attribute found in #curve SVG"
+        assert shared.evaluate(
+            "costDemo.simulateAgentCall('compare_options', {option_ids: ['gpt-4.1@byom', 'gpt-6-luna@byom']})"
+        )["ok"]
+        shared.wait_for_timeout(200)
+        assert not shared.evaluate(
+            "() => [...document.querySelectorAll('#compare .compare-bar')].some(el => "
+            "(el.getAttribute('style') || '').includes('NaN'))"
+        ), "NaN width found in #compare"
         context.close()
         browser.close()
     assert not errors, "\n".join(errors)

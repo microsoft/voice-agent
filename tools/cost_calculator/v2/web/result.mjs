@@ -71,6 +71,10 @@ function lineDetail(line, r) {
 export function renderBill(container, r) {
   const T = r.params.minutes;
   const lines = r.lines.filter(line => line.value > 0).sort((a, b) => b.value - a.value);
+  if (!lines.length) {
+    container.replaceChildren();
+    return;
+  }
   const max = lines[0].value;
   container.replaceChildren(...lines.map(line => {
     const row = node('div', 'bill-row');
@@ -108,7 +112,7 @@ export function rankingSummary(rows) {
 
 export function renderCompare(container, params, currentId, ids) {
   const rows = rankOptions(params, ids);
-  const max = Math.max(...rows.map(row => row.r.perMinute));
+  const max = Math.max(0, ...rows.map(row => row.r.perMinute)) || 1;
   container.replaceChildren(...rows.map(({scheme, r}) => {
     const row = node('div', `compare-row${scheme.id === currentId ? ' current' : ''}`);
     row.tabIndex = 0;
@@ -133,7 +137,7 @@ export function renderCurve(container, params, scheme) {
     return {minutes, value: priceCall({...params, minutes}, scheme).perMinute};
   });
   const W = 760, H = 240, left = 56, right = 20, top = 16, bottom = 34;
-  const maxY = Math.max(...points.map(point => point.value)) * 1.1;
+  const maxY = Math.max(...points.map(point => point.value)) * 1.1 || 1;
   const x = minutes => left + (minutes - 1) / 59 * (W - left - right);
   const y = value => top + (1 - value / maxY) * (H - top - bottom);
   const svg = document.createElementNS(NS, 'svg');
@@ -223,7 +227,14 @@ export function renderSavings(container, params, scheme, onApply) {
 // calls contradicted listed with why.
 const measuredVerdict = text => (/cost more/.test(text) ? 'costs-more' : /only under some/.test(text) ? 'depends'
   : /measured to save/.test(text) ? 'saves' : 'model');
-const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
+const capital = text => {
+  const s = typeof text === 'string' ? text.trim() : '';
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+};
+const sentence = text => {
+  const s = capital(text);
+  return s ? `${s}.` : '';
+};
 
 function adviceCard(title, verdict, lines) {
   const [icon, label, tone] = VERDICT[verdict];
@@ -241,10 +252,12 @@ export function renderAdvice(container, tool, payload) {
       ...(payload.runners_up ?? []).map(item => ['Also cheap', item])];
     for (const [label, item] of picks) {
       if (!item) continue;
+      const changes = (Array.isArray(item.changes) ? item.changes : [])
+        .filter(change => typeof change === 'string' && change.trim()).join('; ');
       cards.push(adviceCard(`${label}: ${item.option}`, measuredVerdict(item.measured), [
-        ['saving-figure', `${item.price_per_minute}${item.saving ? `, saves ${item.saving}` : ''}`],
-        ['saving-evidence', `${capital(item.layout)}.`],
-        ['saving-how', `${capital((item.changes ?? []).join('; '))}.`],
+        ['saving-figure', item.price_per_minute ? `${item.price_per_minute}${item.saving ? `, saves ${item.saving}` : ''}` : ''],
+        ['saving-evidence', sentence(item.layout)],
+        ['saving-how', sentence(changes)],
       ]));
     }
     for (const note of payload.notes ?? []) cards.push(node('p', 'saving-note', note));

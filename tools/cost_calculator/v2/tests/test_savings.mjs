@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {priceCall} from '../web/pricing.mjs';
 import {SCHEMES, schemeById} from '../web/rate-card.mjs';
+import {renderAdvice} from '../web/result.mjs';
 import {savingsTips} from '../web/savings.mjs';
 
 const tips = (id, params = {}, all = false) => savingsTips(params, schemeById(id), {all});
@@ -70,4 +71,43 @@ test('the list keeps only changes that save in the model, changes to this option
   assert.equal(tips('luna6-byom').length, 0, 'on BYOM no change moves the voice-agent cost, and BYOM is not offered as a saving');
   assert.ok(!tips('pro-speech').some(item => item.option?.endsWith('@byom')), 'BYOM leaves the model out: not a like-for-like switch');
   assert.ok(!tips('rt21-pro').some(item => item.id === 'handoff'), 'splitting a 4k prompt costs more in the measured model');
+});
+
+test('renderAdvice omits empty layout/changes rows and tolerates missing or non-string fields', () => {
+  const prevDoc = globalThis.document;
+  const makeEl = tag => ({
+    tag, className: '', textContent: '', children: [],
+    append(...nodes) { this.children.push(...nodes); },
+    replaceChildren(...nodes) { this.children = [...nodes]; },
+  });
+  globalThis.document = {createElement: tag => makeEl(tag)};
+  try {
+    const box = makeEl('div');
+    const count = renderAdvice(box, 'cost_recommend_setup', {
+      best: {option: 'Azure Realtime', measured: 'measured to save', price_per_minute: '4.10 ¢/min', layout: 'one prompt', changes: []},
+      best_on_current_pipeline: {option: 'GPT-4.1', measured: 'measured to save', price_per_minute: '5.20 ¢/min', saving: '0.95 ¢/min',
+        layout: 'split by stage', changes: ['turn on compaction', 'use GPT-4.1']},
+      runners_up: [{option: 'GPT-4.1 mini', measured: 'not measured', price_per_minute: '4.50 ¢/min'}],
+    });
+    assert.equal(count, 3);
+    const [bestCard, pipeCard, runnerCard] = box.children;
+    assert.ok(!bestCard.children.some(el => el.className === 'saving-how'), 'empty changes must not render stray "."');
+    assert.equal(bestCard.children.find(el => el.className === 'saving-evidence')?.textContent, 'One prompt.');
+    assert.equal(pipeCard.children.find(el => el.className === 'saving-how')?.textContent, 'Turn on compaction; use GPT-4.1.');
+    assert.ok(!runnerCard.children.some(el => el.className === 'saving-evidence' || el.className === 'saving-how'),
+      'omitted layout and changes must not throw or render stray "."');
+
+    const tipBox = makeEl('div');
+    const tipCount = renderAdvice(tipBox, 'cost_savings_tips', {
+      tips: [
+        {measured: 'measured to save', model_saving: '0.50 ¢/min', recommended: true},
+        {change: 42, measured: 'only under some cases', planning_model: 'saves 0.20 ¢/min'},
+        {change: 'split by stage', measured: 'measured to save', model_saving: '0.80 ¢/min', recommended: true},
+      ],
+    });
+    assert.equal(tipCount, 3);
+    assert.equal(tipBox.children[2].children[0].children[0].textContent, 'Split by stage');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
 });
