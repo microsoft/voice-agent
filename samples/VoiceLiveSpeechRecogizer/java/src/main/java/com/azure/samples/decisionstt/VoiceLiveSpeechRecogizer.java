@@ -14,10 +14,13 @@ import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 
 /** One Speech SDK-style recognition session over a direct Voice Live v1 WebSocket. */
 public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
@@ -27,7 +30,53 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
     private static final String TOKEN_SCOPE = "https://cognitiveservices.azure.com/.default";
 
     /** Text for one wire item; an interim replaces the previous interim for the item. */
-    public record Transcript(String itemId, String text) { }
+    public record Transcript(String itemId, String text) {
+        public String getText() { return text; }
+    }
+
+    public record RecognitionEvent(Transcript result) {
+        public Transcript getResult() { return result; }
+    }
+
+    public final class Event<T> {
+        private final CopyOnWriteArrayList<BiConsumer<VoiceLiveSpeechRecogizer, T>> handlers =
+            new CopyOnWriteArrayList<>();
+
+        public void addEventListener(BiConsumer<VoiceLiveSpeechRecogizer, T> handler) {
+            handlers.add(Objects.requireNonNull(handler));
+        }
+
+        public void removeEventListener(BiConsumer<VoiceLiveSpeechRecogizer, T> handler) {
+            handlers.remove(handler);
+        }
+
+        private void emit(T args) {
+            handlers.forEach(handler -> handler.accept(VoiceLiveSpeechRecogizer.this, args));
+        }
+    }
+
+    public final Event<RecognitionEvent> recognizing = new Event<>();
+    public final Event<RecognitionEvent> recognized = new Event<>();
+    public final Event<Throwable> canceled = new Event<>();
+    public final Event<RecognitionException> recognitionFailed = new Event<>();
+
+    public final class PushAudioInputStream implements AutoCloseable {
+        private boolean inputClosed;
+
+        public synchronized void write(byte[] pcm) {
+            if (inputClosed) {
+                throw new IllegalStateException("Audio input stream is closed.");
+            }
+            VoiceLiveSpeechRecogizer.this.write(pcm);
+        }
+
+        @Override
+        public synchronized void close() {
+            inputClosed = true;
+        }
+    }
+
+    public final PushAudioInputStream pushStream = new PushAudioInputStream();
 
     /** Service failure code and the affected item ID, if any. */
     public static final class RecognitionException extends RuntimeException {
@@ -62,17 +111,54 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
     private boolean running;
     private boolean wroteAudio;
     private volatile boolean closed;
+    private final Object lifecycleLock = new Object();
+    private CompletableFuture<Void> asyncStart;
 
-    /** Creates a recognizer for a cascaded model and a single explicit recognition language. */
     public VoiceLiveSpeechRecogizer(URI endpoint, TokenCredential credential, String model, String language,
-        int decisionTimeoutMs, Listener listener) {
+        int decisionTimeoutMs) {
         if (model.isBlank() || language.isBlank() || decisionTimeoutMs <= 0) {
             throw new IllegalArgumentException("Specify a cascaded model, language, and positive Decision timeout.");
         }
         this.uri = websocketUri(endpoint, model);
         this.credential = credential;
-        this.listener = listener;
+        this.listener = eventListener();
         this.protocol = new DecisionProtocol(language, decisionTimeoutMs, listener);
+    }
+
+    /** Creates a recognizer for a cascaded model and a single explicit recognition language. */
+    public VoiceLiveSpeechRecogizer(URI endpoint, TokenCredential credential, String model, String language,
+        int decisionTimeoutMs, Listener listener) {
+        this(endpoint, credential, model, language, decisionTimeoutMs);
+        recognizing.addEventListener((source, e) -> listener.onRecognizing(e.getResult()));
+        recognized.addEventListener((source, e) -> listener.onRecognized(e.getResult()));
+        recognitionFailed.addEventListener((source, error) -> listener.onRecognitionFailed(error));
+        canceled.addEventListener((source, error) -> listener.onCanceled(error));
+    }
+
+    Listener eventListener() {
+        return new Listener() {
+            public void onRecognizing(Transcript result) { recognizing.emit(new RecognitionEvent(result)); }
+            public void onRecognized(Transcript result) { recognized.emit(new RecognitionEvent(result)); }
+            public void onRecognitionFailed(RecognitionException error) { recognitionFailed.emit(error); }
+            public void onCanceled(Throwable error) { canceled.emit(error); }
+        };
+    }
+
+    public CompletableFuture<Void> startContinuousRecognitionAsync() {
+        synchronized (lifecycleLock) {
+            if (asyncStart != null) {
+                return CompletableFuture.failedFuture(new IllegalStateException("A recognizer can be started only once."));
+            }
+            asyncStart = CompletableFuture.runAsync(this::startContinuousRecognition);
+            return asyncStart.copy();
+        }
+    }
+
+    public CompletableFuture<Void> stopContinuousRecognitionAsync() {
+        synchronized (lifecycleLock) {
+            return asyncStart == null ? CompletableFuture.runAsync(this::stopContinuousRecognition)
+                : asyncStart.thenRunAsync(this::stopContinuousRecognition);
+        }
     }
 
     static URI websocketUri(URI endpoint, String model) {

@@ -35,23 +35,30 @@ public final class Sample {
         TRANSCRIPTS.addHandler(new ConsoleHandler());
         try (var audio = AudioSystem.getAudioInputStream(Path.of(args[0]).toFile());
             var recognizer = new VoiceLiveSpeechRecogizer(URI.create(endpoint),
-                new DefaultAzureCredentialBuilder().build(), model, language, timeoutMs, new ConsoleListener())) {
+                new DefaultAzureCredentialBuilder().build(), model, language, timeoutMs)) {
             verifyAudio(audio.getFormat());
-            recognizer.startContinuousRecognition();
+            recognizer.recognized.addEventListener((sender, event) ->
+                TRANSCRIPTS.info(() -> "Recognized: " + event.getResult().getText()));
+            recognizer.recognitionFailed.addEventListener((sender, error) ->
+                LOGGER.severe(() -> "Item " + error.itemId() + ": " + error.getMessage()));
+            recognizer.startContinuousRecognitionAsync().get();
             if (args.length > 4) {
                 recognizer.setLastSpokenPrompt(args[4]);
             }
-            stream(audio, recognizer);
-            recognizer.stopContinuousRecognition();
+            try (var pushStream = recognizer.pushStream) {
+                stream(audio, pushStream);
+            }
+            recognizer.stopContinuousRecognitionAsync().get();
         }
     }
 
-    private static void stream(AudioInputStream audio, VoiceLiveSpeechRecogizer recognizer) throws Exception {
+    private static void stream(AudioInputStream audio, VoiceLiveSpeechRecogizer.PushAudioInputStream pushStream)
+        throws Exception {
         int bytesPerSecond = DecisionProtocol.PCM_RATE * audio.getFormat().getFrameSize();
         int chunkBytes = bytesPerSecond * CHUNK_MS / 1000;
         byte[] pcm;
         while ((pcm = audio.readNBytes(chunkBytes)).length > 0) {
-            recognizer.write(pcm);
+            pushStream.write(pcm);
             Thread.sleep(pcm.length * 1000L / bytesPerSecond);
         }
     }
@@ -64,15 +71,4 @@ public final class Sample {
         }
     }
 
-    private static final class ConsoleListener implements VoiceLiveSpeechRecogizer.Listener {
-        @Override
-        public void onRecognized(VoiceLiveSpeechRecogizer.Transcript result) {
-            TRANSCRIPTS.info(() -> "Recognized: " + result.text());
-        }
-
-        @Override
-        public void onRecognitionFailed(VoiceLiveSpeechRecogizer.RecognitionException error) {
-            LOGGER.severe(() -> "Item " + error.itemId() + ": " + error.getMessage());
-        }
-    }
 }

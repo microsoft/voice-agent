@@ -8,42 +8,43 @@ This is not a drop-in replacement for `SpeechRecognizer`. It uses a direct Voice
 
 If your app already writes 16 kHz mono signed little-endian PCM16 to a Speech SDK push stream, **keep the capture loop and the code that consumes transcript text**. Replace `SpeechConfig`, `AudioConfig`, and the SDK recognizer with this sample's adapter, a Voice Live endpoint, and an Azure credential. Write the same PCM bytes to the adapter instead of the push stream. If the Speech SDK currently opens the microphone for you, you must capture and supply those bytes yourself.
 
-**Python:** In your existing async audio loop, keep the `recognized.connect(...)` pattern. The callback receives the transcript directly: use `result.text` instead of `evt.result.text`. Here `handle_text` is your existing text handler and `pcm_frames` is your paced async source of raw audio frames.
+**Python:** Import the blocking adapter from `speech_sdk`. Change the constructor and bind your existing stream variable to the adapter's input stream. Text-only callbacks, blocking start/stop, and `start_continuous_recognition_async().get()` / `stop_continuous_recognition_async().get()` keep their Speech SDK calling patterns. The adapter uses `DefaultAzureCredential` by default, or accepts an `AzureKeyCredential`.
 
 ```python
-from samples.VoiceLiveSpeechRecogizer.python.recognizer import VoiceLiveSpeechRecogizer
+from samples.VoiceLiveSpeechRecogizer.python.speech_sdk import VoiceLiveSpeechRecogizer
 
-recognizer = VoiceLiveSpeechRecogizer(
-    endpoint=endpoint, credential=credential, model="gpt-4.1", language="en-US"
-)
-recognizer.recognized.connect(lambda result: handle_text(result.text))
-try:
-    await recognizer.start_continuous_recognition()
-    async for pcm in pcm_frames:
-        await recognizer.write(pcm)  # replaces push_stream.write(pcm)
-    await recognizer.stop_continuous_recognition()
-finally:
-    await recognizer.aclose()
+with VoiceLiveSpeechRecogizer(endpoint=endpoint, language="en-US") as recognizer:
+    push_stream = recognizer.push_stream
+    recognizer.recognized.connect(lambda evt: handle_text(evt.result.text))
+    recognizer.start_continuous_recognition_async().get()
+    for pcm in pcm_frames:  # your existing paced capture loop
+        push_stream.write(pcm)
+    push_stream.close()
+    recognizer.stop_continuous_recognition_async().get()
 ```
 
-**Java:** Pass a listener to the constructor instead of registering `recognized.addEventListener(...)`. Forward `result.text()` to the same handler that received `event.getResult().getText()`. Unlike the Speech SDK's async start and stop methods, these adapter calls block; run the loop off your UI thread.
+**Java:** Keep `recognized.addEventListener(...)`, `event.getResult().getText()`, and the start/stop futures. Change the recognizer construction and where the stream variable points. Use inferred lambda parameter types (`var` for the stream); explicitly typed native SDK listeners and streams are different Java types.
 
 ```java
 import com.azure.samples.decisionstt.VoiceLiveSpeechRecogizer;
 
 // Inside your capture method; pcmFrames supplies paced byte[] chunks.
 try (var recognizer = new VoiceLiveSpeechRecogizer(
-        URI.create(endpoint), credential, "gpt-4.1", "en-US", 1000,
-        result -> handleText(result.text()))) {
-    recognizer.startContinuousRecognition();
+        URI.create(endpoint), credential, "gpt-4.1", "en-US", 1000)) {
+    var pushStream = recognizer.pushStream;
+    recognizer.recognized.addEventListener((sender, event) -> handleText(event.getResult().getText()));
+    recognizer.startContinuousRecognitionAsync().get();
     for (byte[] pcm : pcmFrames) {
-        recognizer.write(pcm);  // replaces pushStream.write(pcm)
+        pushStream.write(pcm);
     }
-    recognizer.stopContinuousRecognition();
+    pushStream.close();
+    recognizer.stopContinuousRecognitionAsync().get();
 }
 ```
 
-See the runnable [Python example](python/sample.py) and [Java example](java/src/main/java/com/azure/samples/decisionstt/Sample.java) for credential setup, paced WAV input, and error handling. The adapter exposes its own transcript and error types, not Speech SDK event objects; see the callback mapping below if your handlers need more than text.
+**Compatibility boundary:** Wait for start before writing. Closing the input stream ends writes; stop the recognizer to drain final results. Callbacks deliver sample types, not native Speech SDK objects. Handlers that use SDK result reasons, timestamps, detailed results, session events, or cancellation details need changes. Single-shot recognition, automatic language detection, and SDK microphone/file capture are not implemented. Decision turn boundaries can differ from Speech SDK phrase boundaries.
+
+Existing asyncio apps can keep using [the async Python API](python/recognizer.py) instead; its calls are awaited and callbacks receive transcripts directly. See the runnable [Python example](python/sample.py) and [Java example](java/src/main/java/com/azure/samples/decisionstt/Sample.java) for paced WAV input and error handling.
 
 ## Run the samples
 
@@ -66,7 +67,7 @@ Both default to `gpt-4.1`, `en-US`, and a 1,000 ms Decision hold. Python accepts
 
 ## Use the adapter
 
-Register callbacks before starting. Feed raw PCM frames from your existing capture code, without a WAV header, and pace recorded input. Await Python writes (Java writes block until sent) to avoid buffering audio in the application. Callbacks run on the receiver; keep them fast and don't call recognizer methods from them. Create a new recognizer for each session.
+Register callbacks before starting. Feed raw PCM frames without a WAV header and pace recorded input. Blocking Python and Java writes wait until sent; await writes when using the asyncio API. Callbacks run on the receiver; keep them fast and don't call recognizer methods from them. Create a new recognizer for each session.
 
 | Meaning | Python | Java |
 | --- | --- | --- |

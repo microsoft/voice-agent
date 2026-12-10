@@ -5,6 +5,8 @@ package com.azure.samples.decisionstt;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import reactor.core.publisher.Mono;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -14,6 +16,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DecisionProtocolTest {
     private static final String TRANSCRIPTION = "conversation.item.input_audio_transcription.";
+
+    @Test
+    void speechSdkEventHandlersReceiveTextAndSender() {
+        try (var recognizer = new VoiceLiveSpeechRecogizer(URI.create("https://sample.example"),
+                request -> Mono.error(new IllegalStateException("test credential refused")), "gpt-4.1", "en-US", 1000)) {
+            var texts = new ArrayList<String>();
+            recognizer.recognizing.addEventListener((sender, e) -> texts.add(e.getResult().getText()));
+            recognizer.recognized.addEventListener((sender, e) -> {
+                assertEquals(recognizer, sender);
+                texts.add(e.getResult().getText());
+            });
+            var protocol = new DecisionProtocol("en-US", 1000, recognizer.eventListener());
+            acknowledge(protocol);
+            protocol.observe(DecisionProtocol.event(TRANSCRIPTION + "intermediate")
+                .put("item_id", "one").put("intermediate", "Hel"));
+            protocol.observe(DecisionProtocol.event("input_audio_buffer.committed").put("item_id", "one"));
+            protocol.observe(DecisionProtocol.event(TRANSCRIPTION + "completed")
+                .put("item_id", "one").put("transcript", "Hello."));
+            assertEquals(List.of("Hel", "Hello."), texts);
+            recognizer.pushStream.close();
+            var inputError = assertThrows(IllegalStateException.class, () -> recognizer.pushStream.write(new byte[2]));
+            assertEquals("Audio input stream is closed.", inputError.getMessage());
+            var failure = assertThrows(ExecutionException.class, () -> recognizer.startContinuousRecognitionAsync().get());
+            assertEquals("test credential refused", failure.getCause().getMessage());
+        }
+    }
 
     @Test
     void publishesOnlyTheFinalJoinedTranscript() {

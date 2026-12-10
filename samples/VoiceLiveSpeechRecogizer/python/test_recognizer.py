@@ -10,6 +10,7 @@ import pytest
 from azure.core.credentials import AzureKeyCredential
 
 from samples.VoiceLiveSpeechRecogizer.python import recognizer as adapter
+from samples.VoiceLiveSpeechRecogizer.python import speech_sdk
 from samples.VoiceLiveSpeechRecogizer.python.recognizer import (
     RecognitionError,
     Transcript,
@@ -184,3 +185,53 @@ class TestVoiceLiveSpeechRecogizer:
             await recognizer.stop_continuous_recognition()
         assert [item.item_id for item in items] == ["first"]
         assert len(errors) == 1
+
+
+@pytest.mark.parametrize("use_future", [False, True])
+def test_speech_sdk_push_loop(mock_recognizer, monkeypatch, use_future):
+    _, connection = mock_recognizer
+    send = connection.send
+
+    async def with_audio_events(event):
+        await send(event)
+        if event["type"] == "input_audio_buffer.append":
+            connection.emit("input_audio_buffer.committed", item_id="last")
+            connection.emit(
+                TRANSCRIPTION + "intermediate", item_id="last", intermediate="Last"
+            )
+
+    monkeypatch.setattr(connection, "send", with_audio_events)
+    partials, finals = [], []
+    with speech_sdk.VoiceLiveSpeechRecogizer(
+        endpoint="https://sample.example", credential=AzureKeyCredential("placeholder")
+    ) as recognizer:
+        recognizer.recognizing.connect(lambda evt: partials.append(evt.result.text))
+        recognizer.recognized.connect(lambda evt: finals.append(evt.result.text))
+        if use_future:
+            recognizer.start_continuous_recognition_async().get()
+        else:
+            recognizer.start_continuous_recognition()
+        stream = recognizer.push_stream
+        stream.write(b"\x01\x00")
+        stream.close()
+        with pytest.raises(RuntimeError, match="input stream is closed"):
+            stream.write(b"\x01\x00")
+        if use_future:
+            recognizer.stop_continuous_recognition_async().get()
+        else:
+            recognizer.stop_continuous_recognition()
+    assert partials == ["Last"]
+    assert finals == ["Last sentence."]
+
+
+def test_speech_sdk_start_error_reaches_caller(mock_recognizer):
+    _, connection = mock_recognizer
+    connection.acknowledge_eou = False
+    with (
+        speech_sdk.VoiceLiveSpeechRecogizer(
+            endpoint="https://sample.example",
+            credential=AzureKeyCredential("placeholder"),
+        ) as recognizer,
+        pytest.raises(RecognitionError, match="configuration_not_acknowledged"),
+    ):
+        recognizer.start_continuous_recognition_async().get()
