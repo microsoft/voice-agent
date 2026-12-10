@@ -19,14 +19,14 @@ class DecisionProtocolTest {
     void publishesOnlyTheFinalJoinedTranscript() {
         var partials = new ArrayList<String>();
         var finals = new ArrayList<String>();
-        var protocol = new DecisionProtocol("en-US", 1000, new VoiceLiveSpeechRecognizer.Listener() {
+        var protocol = new DecisionProtocol("en-US", 1000, new VoiceLiveSpeechRecogizer.Listener() {
             @Override
-            public void onRecognizing(VoiceLiveSpeechRecognizer.Transcript result) {
+            public void onRecognizing(VoiceLiveSpeechRecogizer.Transcript result) {
                 partials.add(result.text());
             }
 
             @Override
-            public void onRecognized(VoiceLiveSpeechRecognizer.Transcript result) {
+            public void onRecognized(VoiceLiveSpeechRecogizer.Transcript result) {
                 finals.add(result.text());
             }
         });
@@ -51,7 +51,7 @@ class DecisionProtocolTest {
         var update = protocol.update();
         update.withObject("/session/audio/input/turn_detection").remove("end_of_utterance_detection");
         update.put("type", "session.updated");
-        assertThrows(VoiceLiveSpeechRecognizer.RecognitionException.class, () -> protocol.observe(update));
+        assertThrows(VoiceLiveSpeechRecogizer.RecognitionException.class, () -> protocol.observe(update));
     }
 
     @ParameterizedTest
@@ -65,7 +65,7 @@ class DecisionProtocolTest {
         protocol.observe(empty);
         protocol.observe(DecisionProtocol.event("input_audio_buffer." + boundary).put("item_id", "last"));
         var closed = DecisionProtocol.event("session.closed").put("reason", "close_requested");
-        assertThrows(VoiceLiveSpeechRecognizer.RecognitionException.class, () -> protocol.observe(closed));
+        assertThrows(VoiceLiveSpeechRecogizer.RecognitionException.class, () -> protocol.observe(closed));
         protocol.observe(DecisionProtocol.event(TRANSCRIPTION + "completed")
             .put("item_id", "last").put("transcript", "Last turn."));
         protocol.observe(closed);
@@ -75,12 +75,12 @@ class DecisionProtocolTest {
     @Test
     void usesV1AndRejectsUnexpectedResponses() {
         var protocol = new DecisionProtocol("en-US", 1000, result -> { });
-        assertThrows(VoiceLiveSpeechRecognizer.RecognitionException.class,
+        assertThrows(VoiceLiveSpeechRecogizer.RecognitionException.class,
             () -> protocol.observe(DecisionProtocol.event("response.created")));
         assertEquals("wss://sample.example/voice-live/realtime?api-version=v1&model=gpt-4.1",
-            VoiceLiveSpeechRecognizer.websocketUri(URI.create("https://sample.example/"), "gpt-4.1").toString());
+            VoiceLiveSpeechRecogizer.websocketUri(URI.create("https://sample.example/"), "gpt-4.1").toString());
         assertThrows(IllegalArgumentException.class,
-            () -> VoiceLiveSpeechRecognizer.websocketUri(URI.create("http://sample.example"), "gpt-4.1"));
+            () -> VoiceLiveSpeechRecogizer.websocketUri(URI.create("http://sample.example"), "gpt-4.1"));
     }
 
     private static void acknowledge(DecisionProtocol protocol) {

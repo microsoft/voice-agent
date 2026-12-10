@@ -1,8 +1,49 @@
-# Speech recognition with Decision turn detection
+# VoiceLiveSpeechRecogizer
 
-Stream audio to Voice Live and receive Speech SDK-style recognition callbacks. Azure Speech supplies the transcript, and `microsoft-decision-1` can hold a conversational turn through a mid-sentence pause. The sample does not create a Foundry agent, request a conversational model response, or synthesize audio.
+`VoiceLiveSpeechRecogizer` is a Python and Java sample adapter for apps that use Azure Speech SDK continuous recognition. It sends your audio to Voice Live and delivers interim text and finalized turns through callbacks. Azure Speech supplies the transcript, and `microsoft-decision-1` can hold a turn through a mid-sentence pause instead of treating each pause as the end of the answer. The adapter does not generate assistant responses or synthesize audio.
 
 This is not a drop-in replacement for `SpeechRecognizer`. It uses a direct Voice Live `v1` session with a cascaded text model and `create_response: false`. `intent=transcription` does not support this turn detector. Use a resource that supports both the selected cascaded model and `microsoft-decision-1`; the adapter validates the session before sending audio. See the [Voice Live overview](https://learn.microsoft.com/azure/ai-services/speech-service/voice-live).
+
+## Migrate an existing Speech SDK app
+
+If your app already writes 16 kHz mono signed little-endian PCM16 to a Speech SDK push stream, **keep the capture loop and the code that consumes transcript text**. Replace `SpeechConfig`, `AudioConfig`, and the SDK recognizer with this sample's adapter, a Voice Live endpoint, and an Azure credential. Write the same PCM bytes to the adapter instead of the push stream. If the Speech SDK currently opens the microphone for you, you must capture and supply those bytes yourself.
+
+**Python:** In your existing async audio loop, keep the `recognized.connect(...)` pattern. The callback receives the transcript directly: use `result.text` instead of `evt.result.text`. Here `handle_text` is your existing text handler and `pcm_frames` is your paced async source of raw audio frames.
+
+```python
+from samples.decision_stt.python.recognizer import VoiceLiveSpeechRecogizer
+
+recognizer = VoiceLiveSpeechRecogizer(
+    endpoint=endpoint, credential=credential, model="gpt-4.1", language="en-US"
+)
+recognizer.recognized.connect(lambda result: handle_text(result.text))
+try:
+    await recognizer.start_continuous_recognition()
+    async for pcm in pcm_frames:
+        await recognizer.write(pcm)  # replaces push_stream.write(pcm)
+    await recognizer.stop_continuous_recognition()
+finally:
+    await recognizer.aclose()
+```
+
+**Java:** Pass a listener to the constructor instead of registering `recognized.addEventListener(...)`. Forward `result.text()` to the same handler that received `event.getResult().getText()`. Unlike the Speech SDK's async start and stop methods, these adapter calls block; run the loop off your UI thread.
+
+```java
+import com.azure.samples.decisionstt.VoiceLiveSpeechRecogizer;
+
+// Inside your capture method; pcmFrames supplies paced byte[] chunks.
+try (var recognizer = new VoiceLiveSpeechRecogizer(
+        URI.create(endpoint), credential, "gpt-4.1", "en-US", 1000,
+        result -> handleText(result.text()))) {
+    recognizer.startContinuousRecognition();
+    for (byte[] pcm : pcmFrames) {
+        recognizer.write(pcm);  // replaces pushStream.write(pcm)
+    }
+    recognizer.stopContinuousRecognition();
+}
+```
+
+See the runnable [Python example](python/sample.py) and [Java example](java/src/main/java/com/azure/samples/decisionstt/Sample.java) for credential setup, paced WAV input, and error handling. The adapter exposes its own transcript and error types, not Speech SDK event objects; see the callback mapping below if your handlers need more than text.
 
 ## Run the samples
 

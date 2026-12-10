@@ -20,7 +20,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.TimeUnit;
 
 /** One Speech SDK-style recognition session over a direct Voice Live v1 WebSocket. */
-public final class VoiceLiveSpeechRecognizer implements AutoCloseable {
+public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
     private static final Duration OPERATION_TIMEOUT = Duration.ofSeconds(30); // Bounds setup, writes, and drain.
     private static final int PCM_SAMPLE_BYTES = 2; // Bytes per signed PCM16 mono sample.
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -64,7 +64,7 @@ public final class VoiceLiveSpeechRecognizer implements AutoCloseable {
     private volatile boolean closed;
 
     /** Creates a recognizer for a cascaded model and a single explicit recognition language. */
-    public VoiceLiveSpeechRecognizer(URI endpoint, TokenCredential credential, String model, String language,
+    public VoiceLiveSpeechRecogizer(URI endpoint, TokenCredential credential, String model, String language,
         int decisionTimeoutMs, Listener listener) {
         if (model.isBlank() || language.isBlank() || decisionTimeoutMs <= 0) {
             throw new IllegalArgumentException("Specify a cascaded model, language, and positive Decision timeout.");

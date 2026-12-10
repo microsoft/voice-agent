@@ -108,7 +108,7 @@ def _verify_settings(session: dict[str, Any], *, requested: dict[str, Any]) -> N
         raise RecognitionError("decision_stt_configuration_not_acknowledged")
 
 
-class VoiceLiveSpeechRecognizer:
+class VoiceLiveSpeechRecogizer:
     """Run one recognition session. Create a new instance to start another session.
 
     Parameters

@@ -13,7 +13,7 @@ from azure.identity.aio import DefaultAzureCredential
 from samples.decision_stt.python.recognizer import (
     PCM_RATE,
     PCM_SAMPLE_BYTES,
-    VoiceLiveSpeechRecognizer,
+    VoiceLiveSpeechRecogizer,
 )
 
 logger = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ async def _stream(args: argparse.Namespace) -> None:
         ):
             raise ValueError("Use an uncompressed 16 kHz, mono PCM16 WAV file.")
         async with DefaultAzureCredential() as credential:
-            recognizer = VoiceLiveSpeechRecognizer(
+            recognizer = VoiceLiveSpeechRecogizer(
                 endpoint=args.endpoint,
                 credential=credential,
                 model=args.model,

@@ -13,7 +13,7 @@ from samples.decision_stt.python import recognizer as adapter
 from samples.decision_stt.python.recognizer import (
     RecognitionError,
     Transcript,
-    VoiceLiveSpeechRecognizer,
+    VoiceLiveSpeechRecogizer,
 )
 
 TRANSCRIPTION = "conversation.item.input_audio_transcription."
@@ -59,7 +59,7 @@ class _Connection:
 @pytest.fixture
 def mock_recognizer(
     monkeypatch: pytest.MonkeyPatch,
-) -> tuple[VoiceLiveSpeechRecognizer, _Connection]:
+) -> tuple[VoiceLiveSpeechRecogizer, _Connection]:
     """Connect the adapter to a deterministic fake with no Azure calls."""
     connection = _Connection()
 
@@ -70,7 +70,7 @@ def mock_recognizer(
         yield connection
 
     monkeypatch.setattr(adapter, "connect", connect_mock)
-    return VoiceLiveSpeechRecognizer(
+    return VoiceLiveSpeechRecogizer(
         endpoint="https://sample.example",
         credential=AzureKeyCredential("placeholder"),
         model="gpt-4.1",
@@ -78,15 +78,15 @@ def mock_recognizer(
     ), connection
 
 
-class TestVoiceLiveSpeechRecognizer:
+class TestVoiceLiveSpeechRecogizer:
     def test_recognize_mock_joins_through_service_final(
-        self, mock_recognizer: tuple[VoiceLiveSpeechRecognizer, _Connection]
+        self, mock_recognizer: tuple[VoiceLiveSpeechRecogizer, _Connection]
     ) -> None:
         """A revised interim and an empty completion do not create extra recognized turns."""
         asyncio.run(self._recognize(mock_recognizer))
 
     async def _recognize(
-        self, fixture: tuple[VoiceLiveSpeechRecognizer, _Connection]
+        self, fixture: tuple[VoiceLiveSpeechRecogizer, _Connection]
     ) -> None:
         recognizer, connection = fixture
         partials: list[Transcript] = []
@@ -127,7 +127,7 @@ class TestVoiceLiveSpeechRecognizer:
         ]
 
     def test_start_mock_rejects_unacknowledged_decision(
-        self, mock_recognizer: tuple[VoiceLiveSpeechRecognizer, _Connection]
+        self, mock_recognizer: tuple[VoiceLiveSpeechRecogizer, _Connection]
     ) -> None:
         """No audio is accepted when the service drops the requested EOU model."""
         recognizer, connection = mock_recognizer
@@ -140,14 +140,14 @@ class TestVoiceLiveSpeechRecognizer:
     @pytest.mark.parametrize("boundary", ["speech_started", "committed"])
     def test_stop_mock_reports_unresolved_item(
         self,
-        mock_recognizer: tuple[VoiceLiveSpeechRecognizer, _Connection],
+        mock_recognizer: tuple[VoiceLiveSpeechRecogizer, _Connection],
         boundary: str,
     ) -> None:
         """A close acknowledgment cannot settle detected speech or a committed item."""
         asyncio.run(self._stop_with_unresolved_item(mock_recognizer, boundary))
 
     async def _stop_with_unresolved_item(
-        self, fixture: tuple[VoiceLiveSpeechRecognizer, _Connection], boundary: str
+        self, fixture: tuple[VoiceLiveSpeechRecogizer, _Connection], boundary: str
     ) -> None:
         recognizer, connection = fixture
         connection.complete_on_close = False
@@ -158,13 +158,13 @@ class TestVoiceLiveSpeechRecognizer:
             await recognizer.stop_continuous_recognition()
 
     def test_observe_mock_separates_item_and_session_failures(
-        self, mock_recognizer: tuple[VoiceLiveSpeechRecognizer, _Connection]
+        self, mock_recognizer: tuple[VoiceLiveSpeechRecogizer, _Connection]
     ) -> None:
         """An item failure may precede commit; a response is fatal to the STT-only session."""
         asyncio.run(self._observe_failures(mock_recognizer))
 
     async def _observe_failures(
-        self, fixture: tuple[VoiceLiveSpeechRecognizer, _Connection]
+        self, fixture: tuple[VoiceLiveSpeechRecogizer, _Connection]
     ) -> None:
         recognizer, connection = fixture
         items: list[RecognitionError] = []

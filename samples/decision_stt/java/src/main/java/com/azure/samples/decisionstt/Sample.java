@@ -34,7 +34,7 @@ public final class Sample {
         TRANSCRIPTS.setUseParentHandlers(false); // Transcript output is separate from diagnostic logs.
         TRANSCRIPTS.addHandler(new ConsoleHandler());
         try (var audio = AudioSystem.getAudioInputStream(Path.of(args[0]).toFile());
-            var recognizer = new VoiceLiveSpeechRecognizer(URI.create(endpoint),
+            var recognizer = new VoiceLiveSpeechRecogizer(URI.create(endpoint),
                 new DefaultAzureCredentialBuilder().build(), model, language, timeoutMs, new ConsoleListener())) {
             verifyAudio(audio.getFormat());
             recognizer.startContinuousRecognition();
@@ -46,7 +46,7 @@ public final class Sample {
         }
     }
 
-    private static void stream(AudioInputStream audio, VoiceLiveSpeechRecognizer recognizer) throws Exception {
+    private static void stream(AudioInputStream audio, VoiceLiveSpeechRecogizer recognizer) throws Exception {
         int bytesPerSecond = DecisionProtocol.PCM_RATE * audio.getFormat().getFrameSize();
         int chunkBytes = bytesPerSecond * CHUNK_MS / 1000;
         byte[] pcm;
@@ -64,14 +64,14 @@ public final class Sample {
         }
     }
 
-    private static final class ConsoleListener implements VoiceLiveSpeechRecognizer.Listener {
+    private static final class ConsoleListener implements VoiceLiveSpeechRecogizer.Listener {
         @Override
-        public void onRecognized(VoiceLiveSpeechRecognizer.Transcript result) {
+        public void onRecognized(VoiceLiveSpeechRecogizer.Transcript result) {
             TRANSCRIPTS.info(() -> "Recognized: " + result.text());
         }
 
         @Override
-        public void onRecognitionFailed(VoiceLiveSpeechRecognizer.RecognitionException error) {
+        public void onRecognitionFailed(VoiceLiveSpeechRecogizer.RecognitionException error) {
             LOGGER.severe(() -> "Item " + error.itemId() + ": " + error.getMessage());
         }
     }
