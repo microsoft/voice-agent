@@ -1,6 +1,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
-package com.azure.samples.decisionstt;
+package com.azure.samples.turndetectionstt;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class DecisionProtocolTest {
+class TurnDetectionProtocolTest {
     private static final String TRANSCRIPTION = "conversation.item.input_audio_transcription.";
 
     @Test
@@ -27,12 +27,12 @@ class DecisionProtocolTest {
                 assertEquals(recognizer, sender);
                 texts.add(e.getResult().getText());
             });
-            var protocol = new DecisionProtocol("en-US", 1000, recognizer.eventListener());
+            var protocol = new TurnDetectionProtocol("en-US", 1000, recognizer.eventListener());
             acknowledge(protocol);
-            protocol.observe(DecisionProtocol.event(TRANSCRIPTION + "intermediate")
+            protocol.observe(TurnDetectionProtocol.event(TRANSCRIPTION + "intermediate")
                 .put("item_id", "one").put("intermediate", "Hel"));
-            protocol.observe(DecisionProtocol.event("input_audio_buffer.committed").put("item_id", "one"));
-            protocol.observe(DecisionProtocol.event(TRANSCRIPTION + "completed")
+            protocol.observe(TurnDetectionProtocol.event("input_audio_buffer.committed").put("item_id", "one"));
+            protocol.observe(TurnDetectionProtocol.event(TRANSCRIPTION + "completed")
                 .put("item_id", "one").put("transcript", "Hello."));
             assertEquals(List.of("Hel", "Hello."), texts);
             recognizer.pushStream.close();
@@ -47,7 +47,7 @@ class DecisionProtocolTest {
     void publishesOnlyTheFinalJoinedTranscript() {
         var partials = new ArrayList<String>();
         var finals = new ArrayList<String>();
-        var protocol = new DecisionProtocol("en-US", 1000, new VoiceLiveSpeechRecogizer.Listener() {
+        var protocol = new TurnDetectionProtocol("en-US", 1000, new VoiceLiveSpeechRecogizer.Listener() {
             @Override
             public void onRecognizing(VoiceLiveSpeechRecogizer.Transcript result) {
                 partials.add(result.text());
@@ -59,13 +59,13 @@ class DecisionProtocolTest {
             }
         });
         acknowledge(protocol);
-        protocol.observe(DecisionProtocol.event(TRANSCRIPTION + "intermediate")
+        protocol.observe(TurnDetectionProtocol.event(TRANSCRIPTION + "intermediate")
             .put("item_id", "first").put("intermediate", "One"));
-        protocol.observe(DecisionProtocol.event("input_audio_buffer.committed").put("item_id", "first"));
-        protocol.observe(DecisionProtocol.event(TRANSCRIPTION + "completed")
+        protocol.observe(TurnDetectionProtocol.event("input_audio_buffer.committed").put("item_id", "first"));
+        protocol.observe(TurnDetectionProtocol.event(TRANSCRIPTION + "completed")
             .put("item_id", "first").put("transcript", ""));
-        protocol.observe(DecisionProtocol.event("input_audio_buffer.committed").put("item_id", "second"));
-        var finalEvent = DecisionProtocol.event(TRANSCRIPTION + "completed")
+        protocol.observe(TurnDetectionProtocol.event("input_audio_buffer.committed").put("item_id", "second"));
+        var finalEvent = TurnDetectionProtocol.event(TRANSCRIPTION + "completed")
             .put("item_id", "second").put("transcript", "One two.");
         protocol.observe(finalEvent);
         protocol.observe(finalEvent);
@@ -74,8 +74,8 @@ class DecisionProtocolTest {
     }
 
     @Test
-    void failsIfTheServiceDropsDecision() {
-        var protocol = new DecisionProtocol("en-US", 1000, result -> { });
+    void failsIfTheServiceDropsTurnDetection() {
+        var protocol = new TurnDetectionProtocol("en-US", 1000, result -> { });
         var update = protocol.update();
         update.withObject("/session/audio/input/turn_detection").remove("end_of_utterance_detection");
         update.put("type", "session.updated");
@@ -85,16 +85,16 @@ class DecisionProtocolTest {
     @ParameterizedTest
     @ValueSource(strings = {"speech_started", "committed"})
     void closeRequiresDetectedSpeechToSettle(String boundary) {
-        var protocol = new DecisionProtocol("en-US", 1000, result -> { });
+        var protocol = new TurnDetectionProtocol("en-US", 1000, result -> { });
         acknowledge(protocol);
         protocol.beginStop(true);
-        var empty = DecisionProtocol.event("error");
+        var empty = TurnDetectionProtocol.event("error");
         empty.putObject("error").put("code", "input_audio_buffer_commit_empty");
         protocol.observe(empty);
-        protocol.observe(DecisionProtocol.event("input_audio_buffer." + boundary).put("item_id", "last"));
-        var closed = DecisionProtocol.event("session.closed").put("reason", "close_requested");
+        protocol.observe(TurnDetectionProtocol.event("input_audio_buffer." + boundary).put("item_id", "last"));
+        var closed = TurnDetectionProtocol.event("session.closed").put("reason", "close_requested");
         assertThrows(VoiceLiveSpeechRecogizer.RecognitionException.class, () -> protocol.observe(closed));
-        protocol.observe(DecisionProtocol.event(TRANSCRIPTION + "completed")
+        protocol.observe(TurnDetectionProtocol.event(TRANSCRIPTION + "completed")
             .put("item_id", "last").put("transcript", "Last turn."));
         protocol.observe(closed);
         assertTrue(protocol.closed.isDone());
@@ -102,16 +102,16 @@ class DecisionProtocolTest {
 
     @Test
     void usesV1AndRejectsUnexpectedResponses() {
-        var protocol = new DecisionProtocol("en-US", 1000, result -> { });
+        var protocol = new TurnDetectionProtocol("en-US", 1000, result -> { });
         assertThrows(VoiceLiveSpeechRecogizer.RecognitionException.class,
-            () -> protocol.observe(DecisionProtocol.event("response.created")));
+            () -> protocol.observe(TurnDetectionProtocol.event("response.created")));
         assertEquals("wss://sample.example/voice-live/realtime?api-version=v1&model=gpt-4.1",
             VoiceLiveSpeechRecogizer.websocketUri(URI.create("https://sample.example/"), "gpt-4.1").toString());
         assertThrows(IllegalArgumentException.class,
             () -> VoiceLiveSpeechRecogizer.websocketUri(URI.create("http://sample.example"), "gpt-4.1"));
     }
 
-    private static void acknowledge(DecisionProtocol protocol) {
+    private static void acknowledge(TurnDetectionProtocol protocol) {
         protocol.observe(protocol.update().put("type", "session.updated"));
         assertTrue(protocol.ready.isDone());
     }

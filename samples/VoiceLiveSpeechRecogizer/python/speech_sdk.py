@@ -57,7 +57,7 @@ class VoiceLiveSpeechRecogizer:
         credential: AzureKeyCredential | None = None,
         model: str = "gpt-4.1",
         language: str = "en-US",
-        decision_timeout_ms: int = 1000,
+        turn_detection_timeout_ms: int = 1000,
     ) -> None:
         self._identity = DefaultAzureCredential() if credential is None else None
         token = self._identity if credential is None else credential
@@ -67,7 +67,7 @@ class VoiceLiveSpeechRecogizer:
             credential=token,
             model=model,
             language=language,
-            decision_timeout_ms=decision_timeout_ms,
+            turn_detection_timeout_ms=turn_detection_timeout_ms,
         )
         self.recognized = _Signal[RecognitionEvent]()
         self.recognizing = _Signal[RecognitionEvent]()

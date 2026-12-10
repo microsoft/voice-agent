@@ -1,4 +1,4 @@
-"""Opt-in end-to-end test for the direct Voice Live Decision sample."""
+"""Opt-in end-to-end test for the direct Voice Live turn-detection STT sample."""
 
 import os
 import re
@@ -11,10 +11,10 @@ LIVE_TIMEOUT_SECONDS = 90  # Bound the WAV demo and its protocol shutdown.
 
 
 @pytest.mark.skipif(
-    os.getenv("DECISION_STT_LIVE_TEST") != "1",
-    reason="Set DECISION_STT_LIVE_TEST=1 to exercise a real Voice Live endpoint.",
+    os.getenv("TURN_DETECTION_STT_LIVE_TEST") != "1",
+    reason="Set TURN_DETECTION_STT_LIVE_TEST=1 to exercise a real Voice Live endpoint.",
 )
-class TestLiveDecisionSTT:
+class TestLiveTurnDetectionSTT:
     def test_sample_returns_one_final(self) -> None:
         """Run the WAV demo and verify one final for a synthetic area code."""
         result = subprocess.run(
@@ -22,7 +22,7 @@ class TestLiveDecisionSTT:
                 sys.executable,
                 "-m",
                 "samples.VoiceLiveSpeechRecogizer.python.sample",
-                os.environ["DECISION_STT_LIVE_WAV"],
+                os.environ["TURN_DETECTION_STT_LIVE_WAV"],
                 "--prompt",
                 "What is your area code?",
             ],

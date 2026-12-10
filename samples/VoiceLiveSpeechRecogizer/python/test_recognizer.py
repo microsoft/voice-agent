@@ -127,14 +127,14 @@ class TestVoiceLiveSpeechRecogizer:
             "session.close",
         ]
 
-    def test_start_mock_rejects_unacknowledged_decision(
+    def test_start_mock_rejects_unacknowledged_turn_detection(
         self, mock_recognizer: tuple[VoiceLiveSpeechRecogizer, _Connection]
     ) -> None:
         """No audio is accepted when the service drops the requested EOU model."""
         recognizer, connection = mock_recognizer
         connection.acknowledge_eou = False
         with pytest.raises(
-            RecognitionError, match="decision_stt_configuration_not_acknowledged"
+            RecognitionError, match="turn_detection_configuration_not_acknowledged"
         ):
             asyncio.run(recognizer.start_continuous_recognition())
 

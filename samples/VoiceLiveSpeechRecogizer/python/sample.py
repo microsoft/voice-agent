@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 transcripts = logging.getLogger(f"{__name__}.transcripts")
 transcripts.propagate = False  # Explicit console output, never diagnostic handlers.
 CHUNK_FRAMES = PCM_RATE // 10  # Send 100 ms at a time.
-DEFAULT_DECISION_TIMEOUT_MS = (
+DEFAULT_TURN_DETECTION_TIMEOUT_MS = (
     1000  # Wait this long for continuation after an unfinished verdict.
 )
 
@@ -39,7 +39,7 @@ async def _stream(args: argparse.Namespace) -> None:
                 credential=credential,
                 model=args.model,
                 language=args.language,
-                decision_timeout_ms=args.decision_timeout_ms,
+                turn_detection_timeout_ms=args.turn_detection_timeout_ms,
             )
             if args.interim:
                 recognizer.recognizing.connect(
@@ -71,7 +71,9 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--model", default="gpt-4.1")
     parser.add_argument("--language", default="en-US")
     parser.add_argument(
-        "--decision-timeout-ms", type=int, default=DEFAULT_DECISION_TIMEOUT_MS
+        "--turn-detection-timeout-ms",
+        type=int,
+        default=DEFAULT_TURN_DETECTION_TIMEOUT_MS,
     )
     parser.add_argument(
         "--prompt", help="Optional assistant question already heard by the speaker."

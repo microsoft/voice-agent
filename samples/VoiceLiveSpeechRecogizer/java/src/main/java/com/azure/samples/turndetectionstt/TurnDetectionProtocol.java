@@ -1,6 +1,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
-package com.azure.samples.decisionstt;
+package com.azure.samples.turndetectionstt;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,9 +10,9 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
 
-final class DecisionProtocol {
+final class TurnDetectionProtocol {
     static final int PCM_RATE = 16000; // Sample rate negotiated for mono PCM16.
-    private static final Logger LOGGER = Logger.getLogger(DecisionProtocol.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(TurnDetectionProtocol.class.getName());
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String EOU_MODEL = "microsoft-decision-1";
     private static final String STT_MODEL = "azure-speech-streaming";
@@ -23,7 +23,7 @@ final class DecisionProtocol {
     final CompletableFuture<Void> closed = new CompletableFuture<>();
     private final VoiceLiveSpeechRecogizer.Listener listener;
     private final String language;
-    private final int decisionTimeoutMs;
+    private final int turnDetectionTimeoutMs;
     private final Set<String> pending = new HashSet<>();
     private volatile boolean stopping;
     private boolean allowEmptyCommit;
@@ -31,9 +31,9 @@ final class DecisionProtocol {
 
     private record Prompt(String id, CompletableFuture<Void> acknowledged) { }
 
-    DecisionProtocol(String language, int decisionTimeoutMs, VoiceLiveSpeechRecogizer.Listener listener) {
+    TurnDetectionProtocol(String language, int turnDetectionTimeoutMs, VoiceLiveSpeechRecogizer.Listener listener) {
         this.language = language;
-        this.decisionTimeoutMs = decisionTimeoutMs;
+        this.turnDetectionTimeoutMs = turnDetectionTimeoutMs;
         this.listener = listener;
     }
 
@@ -50,7 +50,7 @@ final class DecisionProtocol {
         input.putObject("transcription").put("model", STT_MODEL).put("language", language);
         var vad = input.putObject("turn_detection").put("type", VAD_TYPE)
             .put("create_response", false).put("interrupt_response", false);
-        vad.putObject("end_of_utterance_detection").put("model", EOU_MODEL).put("timeout_ms", decisionTimeoutMs);
+        vad.putObject("end_of_utterance_detection").put("model", EOU_MODEL).put("timeout_ms", turnDetectionTimeoutMs);
         return update;
     }
 
@@ -117,8 +117,8 @@ final class DecisionProtocol {
             || !input.path("transcription").path("model").asText().equals(STT_MODEL)
             || !vad.path("type").asText().equals(VAD_TYPE) || !vad.path("create_response").isBoolean()
             || vad.path("create_response").asBoolean() || !eou.path("model").asText().equals(EOU_MODEL)
-            || eou.path("timeout_ms").asInt() != decisionTimeoutMs || eou.hasNonNull("assistant_backchannel")) {
-            throw failure("decision_stt_configuration_not_acknowledged");
+            || eou.path("timeout_ms").asInt() != turnDetectionTimeoutMs || eou.hasNonNull("assistant_backchannel")) {
+            throw failure("turn_detection_configuration_not_acknowledged");
         }
     }
 

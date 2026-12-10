@@ -26,7 +26,7 @@ with VoiceLiveSpeechRecogizer(endpoint=endpoint, language="en-US") as recognizer
 **Java:** Keep `recognized.addEventListener(...)`, `event.getResult().getText()`, and the start/stop futures. Change the recognizer construction and where the stream variable points. Use inferred lambda parameter types (`var` for the stream); explicitly typed native SDK listeners and streams are different Java types.
 
 ```java
-import com.azure.samples.decisionstt.VoiceLiveSpeechRecogizer;
+import com.azure.samples.turndetectionstt.VoiceLiveSpeechRecogizer;
 
 // Inside your capture method; pcmFrames supplies paced byte[] chunks.
 try (var recognizer = new VoiceLiveSpeechRecogizer(
@@ -42,9 +42,9 @@ try (var recognizer = new VoiceLiveSpeechRecogizer(
 }
 ```
 
-**Compatibility boundary:** Wait for start before writing. Closing the input stream ends writes; stop the recognizer to drain final results. Callbacks deliver sample types, not native Speech SDK objects. Handlers that use SDK result reasons, timestamps, detailed results, session events, or cancellation details need changes. Single-shot recognition, automatic language detection, and SDK microphone/file capture are not implemented. Decision turn boundaries can differ from Speech SDK phrase boundaries.
+**Compatibility boundary:** Wait for start before writing. Closing the input stream ends writes; stop the recognizer to drain final results. Callbacks deliver sample types, not native Speech SDK objects. Handlers that use SDK result reasons, timestamps, detailed results, session events, or cancellation details need changes. Single-shot recognition, automatic language detection, and SDK microphone/file capture are not implemented. Turn-detection boundaries can differ from Speech SDK phrase boundaries.
 
-Existing asyncio apps can keep using [the async Python API](python/recognizer.py) instead; its calls are awaited and callbacks receive transcripts directly. See the runnable [Python example](python/sample.py) and [Java example](java/src/main/java/com/azure/samples/decisionstt/Sample.java) for paced WAV input and error handling.
+Existing asyncio apps can keep using [the async Python API](python/recognizer.py) instead; its calls are awaited and callbacks receive transcripts directly. See the runnable [Python example](python/sample.py) and [Java example](java/src/main/java/com/azure/samples/turndetectionstt/Sample.java) for paced WAV input and error handling.
 
 ## Run the samples
 
@@ -60,10 +60,10 @@ python -m samples.VoiceLiveSpeechRecogizer.python.sample speech.wav --interim
 **Java 17+** uses the Azure Identity SDK and the JDK WebSocket client. The Java Voice Live SDK 1.1.1 does not select `v1` or expose the raw payloads for the v1-only interim and close events, so the Java adapter uses the same wire contract directly.
 
 ```text
-mvn -f samples/VoiceLiveSpeechRecogizer/java/pom.xml compile exec:java -Dexec.mainClass=com.azure.samples.decisionstt.Sample -Dexec.args="speech.wav"
+mvn -f samples/VoiceLiveSpeechRecogizer/java/pom.xml compile exec:java -Dexec.mainClass=com.azure.samples.turndetectionstt.Sample -Dexec.args="speech.wav"
 ```
 
-Both default to `gpt-4.1`, `en-US`, and a 1,000 ms Decision hold. Python accepts `--model`, `--language`, `--decision-timeout-ms`, and `--prompt`. Java accepts `wav [model [language [timeout-ms [spoken-prompt]]]]`. To try a split answer, record a synthetic ten-digit number with a natural pause between digit groups, pass `Could you tell me your ten-digit phone number?` as the spoken prompt, and use a 5,000 ms hold.
+Both default to `gpt-4.1`, `en-US`, and a 1,000 ms turn-detection hold. Python accepts `--model`, `--language`, `--turn-detection-timeout-ms`, and `--prompt`. Java accepts `wav [model [language [timeout-ms [spoken-prompt]]]]`. To try a split answer, record a synthetic ten-digit number with a natural pause between digit groups, pass `Could you tell me your ten-digit phone number?` as the spoken prompt, and use a 5,000 ms hold.
 
 ## Use the adapter
 
@@ -77,7 +77,7 @@ Register callbacks before starting. Feed raw PCM frames without a WAV header and
 | Item failure / terminal receive failure | `recognition_failed.connect(...)` / `canceled.connect(...)` | `Listener.onRecognitionFailed(...)` / `Listener.onCanceled(...)` |
 | Supply the assistant words the speaker actually heard | `set_last_spoken_prompt(text)` | `setLastSpokenPrompt(text)` |
 
-An acoustic `speech_stopped` or audio commit is not a semantic turn. During a pause, Voice Live can settle a segment with an empty transcript and place its words in a later, joined result. The adapter never promotes provisional text or reassembles the final transcript. A final callback does not expose a Decision score or distinguish acceptance from timeout or fallback. The optional prompt must be added **before** streaming the user's answer; it does not play audio.
+An acoustic `speech_stopped` or audio commit is not a semantic turn. During a pause, Voice Live can settle a segment with an empty transcript and place its words in a later, joined result. The adapter never promotes provisional text or reassembles the final transcript. A final callback does not expose a turn-detection score or distinguish acceptance from timeout or fallback. The optional prompt must be added **before** streaming the user's answer; it does not play audio.
 
 Stop attempts a final audio commit and waits for the final service events. A commit is not a guarantee that speech cut off at the end of the stream can be recovered. If Voice Live closes without settling detected speech or a committed item, stop reports `recognition_drain_incomplete`. For example, some deployments can deliver the joined transcript but omit the earlier segment's empty completion. Keep the finals already delivered, but do not treat them as proof that the whole stream drained. Use `aclose()` or Java try-with-resources to release the connection if a caller stops early or an operation fails. The adapter does not reconnect or replay audio.
 
@@ -89,4 +89,4 @@ python -m pytest samples/VoiceLiveSpeechRecogizer/python/test_recognizer.py -q
 mvn -f samples/VoiceLiveSpeechRecogizer/java/pom.xml test
 ```
 
-For the opt-in live smoke test, use the same Azure sign-in and endpoint, set `DECISION_STT_LIVE_TEST=1`, and set `DECISION_STT_LIVE_WAV` to a WAV of someone saying the synthetic area code “four one five” followed by about one second of silence. Run `python -m pytest samples/VoiceLiveSpeechRecogizer/python/test_live.py -q`. Pass the same WAV to the Java sample to exercise the Java transport.
+For the opt-in live smoke test, use the same Azure sign-in and endpoint, set `TURN_DETECTION_STT_LIVE_TEST=1`, and set `TURN_DETECTION_STT_LIVE_WAV` to a WAV of someone saying the synthetic area code “four one five” followed by about one second of silence. Run `python -m pytest samples/VoiceLiveSpeechRecogizer/python/test_live.py -q`. Pass the same WAV to the Java sample to exercise the Java transport.

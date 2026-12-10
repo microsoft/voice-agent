@@ -105,7 +105,7 @@ def _verify_settings(session: dict[str, Any], *, requested: dict[str, Any]) -> N
         != expected["turn_detection"]["end_of_utterance_detection"]["timeout_ms"]
         or eou.get("assistant_backchannel") is not None
     ):
-        raise RecognitionError("decision_stt_configuration_not_acknowledged")
+        raise RecognitionError("turn_detection_configuration_not_acknowledged")
 
 
 class VoiceLiveSpeechRecogizer:
@@ -121,7 +121,7 @@ class VoiceLiveSpeechRecogizer:
         A cascaded text model available on the resource.
     language
         Azure Speech recognition locale.
-    decision_timeout_ms
+    turn_detection_timeout_ms
         Milliseconds to wait for continuation after an unfinished verdict.
     """
 
@@ -132,7 +132,7 @@ class VoiceLiveSpeechRecogizer:
         credential: AzureKeyCredential | AsyncTokenCredential,
         model: str,
         language: str,
-        decision_timeout_ms: int = 1000,
+        turn_detection_timeout_ms: int = 1000,
     ) -> None:
         url = urlsplit(endpoint)
         if (
@@ -144,9 +144,9 @@ class VoiceLiveSpeechRecogizer:
             or url.path not in {"", "/"}
         ):
             raise ValueError("Use an HTTPS/WSS Voice Live resource origin.")
-        if not model.strip() or not language.strip() or decision_timeout_ms <= 0:
+        if not model.strip() or not language.strip() or turn_detection_timeout_ms <= 0:
             raise ValueError(
-                "Specify a cascaded model, a recognition language, and a positive Decision timeout."
+                "Specify a cascaded model, a recognition language, and a positive turn-detection timeout."
             )
         self.recognizing = _Signal[Transcript]()
         self.recognized = _Signal[Transcript]()
@@ -155,7 +155,7 @@ class VoiceLiveSpeechRecogizer:
         self._endpoint = endpoint
         self._credential = credential
         self._model = model
-        self._settings = _settings(language, decision_timeout_ms)
+        self._settings = _settings(language, turn_detection_timeout_ms)
         self._stack = AsyncExitStack()
         self._write_lock = asyncio.Lock()
         self._reader: asyncio.Task[None] | None = None

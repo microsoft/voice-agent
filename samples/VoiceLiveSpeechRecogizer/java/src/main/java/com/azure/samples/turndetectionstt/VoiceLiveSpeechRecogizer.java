@@ -1,6 +1,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
-package com.azure.samples.decisionstt;
+package com.azure.samples.turndetectionstt;
 
 import com.azure.core.credential.TokenCredential;
 import com.azure.core.credential.TokenRequestContext;
@@ -104,7 +104,7 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
     private final URI uri;
     private final TokenCredential credential;
     private final Listener listener;
-    private final DecisionProtocol protocol;
+    private final TurnDetectionProtocol protocol;
     private final CompletableFuture<Void> failed = new CompletableFuture<>();
     private WebSocket socket;
     private boolean started;
@@ -115,20 +115,21 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
     private CompletableFuture<Void> asyncStart;
 
     public VoiceLiveSpeechRecogizer(URI endpoint, TokenCredential credential, String model, String language,
-        int decisionTimeoutMs) {
-        if (model.isBlank() || language.isBlank() || decisionTimeoutMs <= 0) {
-            throw new IllegalArgumentException("Specify a cascaded model, language, and positive Decision timeout.");
+        int turnDetectionTimeoutMs) {
+        if (model.isBlank() || language.isBlank() || turnDetectionTimeoutMs <= 0) {
+            throw new IllegalArgumentException(
+                "Specify a cascaded model, language, and positive turn-detection timeout.");
         }
         this.uri = websocketUri(endpoint, model);
         this.credential = credential;
         this.listener = eventListener();
-        this.protocol = new DecisionProtocol(language, decisionTimeoutMs, listener);
+        this.protocol = new TurnDetectionProtocol(language, turnDetectionTimeoutMs, listener);
     }
 
     /** Creates a recognizer for a cascaded model and a single explicit recognition language. */
     public VoiceLiveSpeechRecogizer(URI endpoint, TokenCredential credential, String model, String language,
-        int decisionTimeoutMs, Listener listener) {
-        this(endpoint, credential, model, language, decisionTimeoutMs);
+        int turnDetectionTimeoutMs, Listener listener) {
+        this(endpoint, credential, model, language, turnDetectionTimeoutMs);
         recognizing.addEventListener((source, e) -> listener.onRecognizing(e.getResult()));
         recognized.addEventListener((source, e) -> listener.onRecognized(e.getResult()));
         recognitionFailed.addEventListener((source, error) -> listener.onRecognitionFailed(error));
@@ -202,7 +203,8 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
         if (pcm.length == 0 || pcm.length % PCM_SAMPLE_BYTES != 0) {
             throw new IllegalArgumentException("Supply a nonempty, sample-aligned mono PCM16 chunk.");
         }
-        send(DecisionProtocol.event("input_audio_buffer.append").put("audio", Base64.getEncoder().encodeToString(pcm)));
+        send(TurnDetectionProtocol.event("input_audio_buffer.append")
+            .put("audio", Base64.getEncoder().encodeToString(pcm)));
         wroteAudio = true;
     }
 
@@ -213,7 +215,7 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
             throw new IllegalArgumentException("The spoken prompt must not be blank.");
         }
         String itemId = "item_" + UUID.randomUUID().toString().replace("-", "");
-        var event = DecisionProtocol.event("conversation.item.create");
+        var event = TurnDetectionProtocol.event("conversation.item.create");
         event.putObject("item").put("id", itemId).put("type", "message").put("role", "assistant")
             .putArray("content").addObject().put("type", "output_text").put("text", text);
         try {
@@ -232,9 +234,9 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
             running = false;
             protocol.beginStop(wroteAudio);
             if (wroteAudio) {
-                send(DecisionProtocol.event("input_audio_buffer.commit"));
+                send(TurnDetectionProtocol.event("input_audio_buffer.commit"));
             }
-            send(DecisionProtocol.event("session.close"));
+            send(TurnDetectionProtocol.event("session.close"));
             await(protocol.closed);
         } finally {
             close();
