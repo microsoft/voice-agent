@@ -15,5 +15,6 @@ samples/CSharp/obj/
 samples/CSharp/bin/
 samples/CSharp/.vs/
 samples/java/target/
+samples/decision_stt/java/target/
 
 samples/audio_transcribe_and_translate/.env
