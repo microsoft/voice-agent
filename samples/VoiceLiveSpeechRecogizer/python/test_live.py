@@ -21,7 +21,7 @@ class TestLiveDecisionSTT:
             [
                 sys.executable,
                 "-m",
-                "samples.decision_stt.python.sample",
+                "samples.VoiceLiveSpeechRecogizer.python.sample",
                 os.environ["DECISION_STT_LIVE_WAV"],
                 "--prompt",
                 "What is your area code?",

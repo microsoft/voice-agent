@@ -9,8 +9,8 @@ from typing import Any
 import pytest
 from azure.core.credentials import AzureKeyCredential
 
-from samples.decision_stt.python import recognizer as adapter
-from samples.decision_stt.python.recognizer import (
+from samples.VoiceLiveSpeechRecogizer.python import recognizer as adapter
+from samples.VoiceLiveSpeechRecogizer.python.recognizer import (
     RecognitionError,
     Transcript,
     VoiceLiveSpeechRecogizer,

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from azure.identity.aio import DefaultAzureCredential
 
-from samples.decision_stt.python.recognizer import (
+from samples.VoiceLiveSpeechRecogizer.python.recognizer import (
     PCM_RATE,
     PCM_SAMPLE_BYTES,
     VoiceLiveSpeechRecogizer,
