@@ -44,7 +44,7 @@ This sample uses Azure CLI authentication rather than the affected authorization
 
 Requires Node.js 22+, Azure CLI, Chrome or Edge, a microphone (headphones recommended), and a
 Foundry project with the Voice Agents / GPT Live preview, a GPT Live deployment, and a
-Responses deployment. Configure the shared `samples/gpt_live/.env` as described in
+Responses deployment (neither deployment is needed with `--managed-model`). Configure the shared `samples/gpt_live/.env` as described in
 [`../README.md`](../README.md), then from this folder:
 
 ```powershell
@@ -108,6 +108,24 @@ Client delegation has no backend for typed messages, so the box stays disabled i
 Delegation pane shows each delegation's status and the Responses backend's guidance, which is
 separate from what the teacher says. A client-target delegation receives commentary tied to
 its ID; a backend failure ends the session with an error.
+
+### Native MCP on either GPT Live model source
+
+Leave `AGENT_NAME` blank, then use one of these commands from this directory:
+
+```sh
+npm start -- --mcp --auto-delete                  # Your Live and Responses deployments
+npm start -- --managed-model --mcp --auto-delete  # Voice Live hosts both models
+```
+
+`--managed-model` chooses `gpt-live-1-datazone` and `gpt-6.1-sol` in a supported region.
+It does **not** create a prompt agent (`npm run managed` does). `--mcp` adds a Microsoft Learn
+server to `delegation.responses.tools`. Try “Search Microsoft Learn for Azure Functions triggers
+and explain them in simple English.” The backend runs only `microsoft_docs_search` with no further
+prompt. Use non-sensitive queries and never save credentials in a definition. The Delegation pane
+shows tool activity. This sample stops on an unexpected approval request instead of accepting it.
+For interactive review, send `mcp_approval_response` with `sendResponseItem()` for each request,
+then call `requestResponse()` once for the completed batch.
 
 ### Client delegation
 

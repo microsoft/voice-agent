@@ -183,6 +183,21 @@ describe("HTTP surface", () => {
 });
 
 describe("agent lifecycle", () => {
+  for (const managed of [false, true]) {
+    it(`sends native MCP through the SDK for ${managed ? "managed" : "self-deployed"} GPT Live`, () =>
+      withServer({ argv: managed ? ["--managed-model", "--mcp"] : ["--mcp"] }, ({ project }) => {
+        const [agent] = project.created;
+        assert.equal(agent.definition.model_type, managed ? "managed" : "self_deployed");
+        assert.deepEqual(project.deploymentChecks(), managed ? [] : ["live-model", "text-model"]);
+        assert.equal(agent.definition.delegation.type, "responses");
+        assert.equal(agent.definition.delegation.responses.model, managed ? "gpt-6.1-sol" : "text-model");
+        assert.deepEqual(agent.definition.delegation.responses.tools, [{
+          type: "mcp", server_label: "mslearn", server_url: "https://learn.microsoft.com/api/mcp",
+          allowed_tools: ["microsoft_docs_search"], require_approval: "never",
+        }]);
+      }));
+  }
+
   it("creates a client-delegation agent with --client, ignoring AGENT_NAME", async () => {
     const project = new OfflineProject({ teacher: { version: "5", definition: {} } });
     const { running } = await start({ argv: ["--client", "--auto-delete"], project, env: { AGENT_NAME: "teacher" } });

@@ -748,6 +748,34 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(self.handshakes, [])
                 self.assertEqual(self.project.deleted, [])
 
+    async def test_native_mcp_is_sent_by_the_sdk_for_both_model_sources(self):
+        for source, run, options in [
+            ("self_deployed", direct.main, {}),
+            ("managed", managed_model.main, {"model": "gpt-live-1", "backend": "gpt-6-luna"}),
+        ]:
+            with self.subTest(source=source):
+                event = backend("response.output_item.done", item={
+                    "type": "mcp_call", "name": "search", "server_label": "docs", "status": "completed", "output": "private result",
+                })
+                await self.run_main(
+                    direct, run, session_events=live_session("conversation-mcp", event), mcp=True, auto_delete=True, **options
+                )
+                activity = str(self.transcript.update_agent_activity.call_args_list)
+                self.assertIn("[MCP] docs: search (completed)", activity)
+                self.assertNotIn("private result", activity)
+                (agent,) = self.project.created
+                definition = agent["definition"]
+                self.assertEqual(definition["model_type"], source)
+                self.assertEqual(definition["delegation"]["type"], "responses")
+                self.assertNotIn("tools", definition)
+                tools = definition["delegation"]["responses"]["tools"]
+                self.assertEqual(tools[-1], {
+                    "type": "mcp", "server_label": "mslearn", "server_url": "https://learn.microsoft.com/api/mcp",
+                    "allowed_tools": ["microsoft_docs_search"], "require_approval": "never",
+                })
+                self.assertEqual([tool["type"] for tool in tools[:-1]], ["function"] if source == "managed" else [])
+                self.assertEqual(self.project.deleted, [agent["name"]])
+
     async def test_managed_model_sample_needs_no_deployments(self):
         await self.run_main(
             direct, managed_model.main, session_events=live_session("conversation-managed"),

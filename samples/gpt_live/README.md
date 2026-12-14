@@ -17,6 +17,21 @@ instead of speaking; the backend answers it and GPT Live speaks the reply.
 Both samples install the published Projects SDK 2.11.0 or later: `azure-ai-projects` from
 PyPI and `@azure/ai-projects` from npm.
 
+## Remote MCP without a prompt agent
+
+For either GPT Live model source, the **Responses backend** can call a remote MCP server directly.
+After [setup](#shared-settings), leave `AGENT_NAME` blank and opt into the Microsoft Learn example:
+
+| Model source | From `python/` | From `js/` |
+| --- | --- | --- |
+| Your deployments | `python response_delegation.py --mcp --auto-delete` | `npm start -- --mcp --auto-delete` |
+| Managed GPT Live | `python managed_model.py --mcp --auto-delete` | `npm start -- --managed-model --mcp --auto-delete` |
+
+Try “Search Microsoft Learn for Azure Functions triggers and explain them in simple English.”
+Only `microsoft_docs_search` is enabled. The backend sends the query to Microsoft Learn without
+an extra approval prompt; use non-sensitive questions. Without `--mcp` no remote tool is added.
+This is separate from `foundry_managed_agent`, where a prompt agent owns the tools.
+
 ## Shared settings
 
 Both samples read `samples/gpt_live/.env`. From the repository root, in PowerShell:
@@ -26,7 +41,7 @@ az login
 if (-not (Test-Path -LiteralPath samples\gpt_live\.env)) { Copy-Item samples\gpt_live\.env.example samples\gpt_live\.env }
 ```
 
-Set `FOUNDRY_PROJECT_ENDPOINT` and, for new agents, `GPT_LIVE_DEPLOYMENT` and
+Set `FOUNDRY_PROJECT_ENDPOINT` and, for new self-deployed agents, `GPT_LIVE_DEPLOYMENT` and
 `RESPONSE_DELEGATION_DEPLOYMENT`. Set `AGENT_NAME` to reuse an existing GPT Live agent in
 the Responses-delegation samples; the managed prompt-agent samples always create fresh
 agents. Authentication uses your `az login` account; no API keys are needed. Never commit

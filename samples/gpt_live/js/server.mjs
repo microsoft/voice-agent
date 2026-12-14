@@ -20,16 +20,19 @@ import {
   prepareClientAgent,
   prepareManagedAgents,
   prepareResponsesAgent,
+  responsesAgentDefinition,
   projectCredential,
   projectEndpoint,
 } from "./agents.mjs";
 import { browserBundle } from "./browser_bundle.mjs";
 import { toolsPromptAgentDefinition, toolsVoiceAgentDefinition } from "./tools.mjs";
 
-const USAGE = `Usage: node server.mjs [--managed | --client] [--auto-delete] [--port 8080]
+const USAGE = `Usage: node server.mjs [--managed | --client | --managed-model] [--mcp] [--auto-delete] [--port 8080]
 
   (default)      Create an English-teacher GPT Live agent with Responses delegation,
                  or reuse AGENT_NAME from samples/gpt_live/.env.
+  --managed-model Use a managed GPT Live model and managed Responses backend instead of project deployments.
+  --mcp          Enable Microsoft Learn MCP search for Responses delegation, without approval prompts.
   --managed      Create a prompt agent with an MCP calculator and a local date/time function,
                  and a GPT Live agent pinned to it (Foundry-managed delegation).
                  Ignores AGENT_NAME.
@@ -169,6 +172,8 @@ export async function main({ argv = [], env = process.env, credential, clientOpt
     args: argv,
     options: {
       managed: { type: "boolean", default: false },
+      "managed-model": { type: "boolean", default: false },
+      mcp: { type: "boolean", default: false },
       client: { type: "boolean", default: false },
       "auto-delete": { type: "boolean", default: false },
       port: { type: "string", default: "8080" },
@@ -181,6 +186,11 @@ export async function main({ argv = [], env = process.env, credential, clientOpt
     return undefined;
   }
   if (values.managed && values.client) throw new DemoError("Choose either --managed or --client.");
+  const managedModel = values["managed-model"];
+  if (managedModel || values.mcp) {
+    if (values.managed || values.client) throw new DemoError("--managed-model and --mcp require Responses delegation.");
+    if (env.AGENT_NAME?.trim()) throw new DemoError("Clear AGENT_NAME to use --managed-model or --mcp.");
+  }
   const port = Number(values.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new DemoError("--port must be 0-65535.");
   const autoDelete = values["auto-delete"];
@@ -207,7 +217,9 @@ export async function main({ argv = [], env = process.env, credential, clientOpt
         }
       : values.client
         ? await prepareClientAgent(project, env, log, created)
-        : await prepareResponsesAgent(project, env, log, created);
+        : await prepareResponsesAgent(project, env, log, created, {
+            definition: (settings) => responsesAgentDefinition(settings, { managedModel, mcp: values.mcp }),
+          });
     await browserBundle();
     app = createServer({ credential, agent, endpoint, keepAgent: !autoDelete || !created.includes(agent.name), log });
     listening = await app.listen(port);
