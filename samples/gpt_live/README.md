@@ -29,8 +29,27 @@ After [setup](#shared-settings), leave `AGENT_NAME` blank and opt into the Micro
 
 Try “Search Microsoft Learn for Azure Functions triggers and explain them in simple English.”
 Only `microsoft_docs_search` is enabled. The backend sends the query to Microsoft Learn without
-an extra approval prompt; use non-sensitive questions. Without `--mcp` no remote tool is added.
+an extra approval prompt; use non-sensitive questions. Remote tools are opt-in.
 This is separate from `foundry_managed_agent`, where a prompt agent owns the tools.
+
+### Foundry IQ and Toolbox with Responses delegation
+
+Use `--foundry-iq` or `--toolbox` in place of `--mcp` in either language, or combine them.
+These options require an endpoint with native Foundry tool resolution for Live agents.
+Keep `AGENT_NAME` empty. No separate prompt agent or client-side MCP executor is needed.
+
+- **IQ**: set `FOUNDRY_IQ_MCP_URL` to the full knowledge base MCP endpoint and `FOUNDRY_IQ_CONNECTION_ID`
+  to its project connection name. Grant retrieval permission to the connection identity. The example
+  allows only `knowledge_base_retrieve`.
+- **Toolbox**: set `FOUNDRY_TOOLBOX_NAME` and `FOUNDRY_TOOLBOX_VERSION` to a published version in the
+  same project. Set `FOUNDRY_TOOLBOX_READ_ONLY_TOOL` to the exact published name of one trusted lookup.
+  These samples use `require_approval: never` for the explicitly selected read-only tools. Do not select
+  tools that change state, require confirmation, or access data you cannot share with the model.
+
+For example, after filling in `.env`, run `python managed_model.py --foundry-iq --toolbox --auto-delete`
+from `python/` or `npm start -- --foundry-iq --toolbox --auto-delete` from `js/`. Ask a question about a
+policy covered by your knowledge base. Foundry resolves the references to standard MCP when the session
+starts. Don't put credentials in the agent definition. Start a new session to change tools.
 
 ## Shared settings
 

@@ -127,6 +127,9 @@ shows tool activity. This sample stops on an unexpected approval request instead
 For interactive review, send `mcp_approval_response` with `sendResponseItem()` for each request,
 then call `requestResponse()` once for the completed batch.
 
+For authenticated lookups, use [`--foundry-iq` or `--toolbox`](../README.md#foundry-iq-and-toolbox-with-responses-delegation)
+with a project connection or pinned toolbox version. Both model sources support these flags.
+
 ### Client delegation
 
 ```powershell

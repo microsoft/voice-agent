@@ -184,6 +184,21 @@ describe("HTTP surface", () => {
 
 describe("agent lifecycle", () => {
   for (const managed of [false, true]) {
+    it(`attaches a pinned toolbox and IQ connection to ${managed ? "managed" : "self-deployed"} Responses`, () =>
+      withServer({
+        argv: [...(managed ? ["--managed-model"] : []), "--foundry-iq", "--toolbox"],
+        env: {
+          FOUNDRY_IQ_MCP_URL: "https://search.example.com/knowledgebases/hr/mcp", FOUNDRY_IQ_CONNECTION_ID: "kb-conn",
+          FOUNDRY_TOOLBOX_NAME: "support", FOUNDRY_TOOLBOX_VERSION: "3", FOUNDRY_TOOLBOX_READ_ONLY_TOOL: "lookup",
+        },
+      }, ({ project }) => {
+        const [agent] = project.created;
+        assert.deepEqual(agent.definition.delegation.responses.tools, [
+          { type: "mcp", server_label: "knowledge", server_url: "https://search.example.com/knowledgebases/hr/mcp",
+            project_connection_id: "kb-conn", allowed_tools: ["knowledge_base_retrieve"], require_approval: "never" },
+          { type: "toolbox", toolbox_name: "support", toolbox_version: "3", allowed_tools: ["lookup"], require_approval: "never" },
+        ]);
+      }));
     it(`sends native MCP through the SDK for ${managed ? "managed" : "self-deployed"} GPT Live`, () =>
       withServer({ argv: managed ? ["--managed-model", "--mcp"] : ["--mcp"] }, ({ project }) => {
         const [agent] = project.created;

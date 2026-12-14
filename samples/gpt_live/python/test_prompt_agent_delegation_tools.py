@@ -748,6 +748,29 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(self.handshakes, [])
                 self.assertEqual(self.project.deleted, [])
 
+    async def test_foundry_tools_use_references_in_responses_for_both_sources(self):
+        for run, options in [(direct.main, {}), (managed_model.main, {"model": "gpt-live-1", "backend": "gpt-6-luna"})]:
+            with self.subTest(run=run):
+                await self.run_main(
+                    direct, run, session_events=live_session("conversation-tools"), foundry_iq=True, toolbox=True,
+                    environment={
+                        "FOUNDRY_IQ_MCP_URL": "https://search.example.com/knowledgebases/hr/mcp",
+                        "FOUNDRY_IQ_CONNECTION_ID": "kb-conn", "FOUNDRY_TOOLBOX_NAME": "support",
+                        "FOUNDRY_TOOLBOX_VERSION": "3", "FOUNDRY_TOOLBOX_READ_ONLY_TOOL": "lookup",
+                    }, auto_delete=True, **options,
+                )
+                (agent,) = self.project.created
+                iq, toolbox = agent["definition"]["delegation"]["responses"]["tools"][-2:]
+                self.assertEqual(iq, {
+                    "type": "mcp", "server_label": "knowledge", "project_connection_id": "kb-conn",
+                    "server_url": "https://search.example.com/knowledgebases/hr/mcp",
+                    "allowed_tools": ["knowledge_base_retrieve"], "require_approval": "never",
+                })
+                self.assertEqual(toolbox, {
+                    "type": "toolbox", "toolbox_name": "support", "toolbox_version": "3",
+                    "allowed_tools": ["lookup"], "require_approval": "never",
+                })
+
     async def test_native_mcp_is_sent_by_the_sdk_for_both_model_sources(self):
         for source, run, options in [
             ("self_deployed", direct.main, {}),

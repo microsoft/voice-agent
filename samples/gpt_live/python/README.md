@@ -158,6 +158,9 @@ queries or put credentials in the agent definition. For tools needing review, ha
 then call `connection.response.create()` after all decisions. This sample stops rather than
 automatically approving an unexpected request.
 
+For authenticated lookups, use [`--foundry-iq` or `--toolbox`](../README.md#foundry-iq-and-toolbox-with-responses-delegation)
+with a project connection or pinned toolbox version. Both model sources support these flags.
+
 ## Greeting and structured inputs
 
 Every voice agent these samples create declares two structured inputs and a template
