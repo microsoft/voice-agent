@@ -85,6 +85,23 @@ export function required(env, name) {
   return value;
 }
 
+/** The agent stores this URL. Only the project connection should supply credentials. */
+function foundryIqUrl(env) {
+  const value = required(env, "FOUNDRY_IQ_MCP_URL");
+  const url = URL.canParse(value) ? new URL(value) : null;
+  if (
+    !url || !/^https:\/\/[^/]/i.test(value) || /[\s\\]/.test(value) ||
+    url.username || url.password || url.port || url.hash ||
+    (url.search && !/^\?api-version=\d{4}-\d{2}-\d{2}(?:-[Pp]review)?$/.test(url.search))
+  ) {
+    throw new DemoError(
+      "FOUNDRY_IQ_MCP_URL must use HTTPS (port 443) without credentials or fragments. " +
+        "Use no query or only ?api-version=YYYY-MM-DD or ?api-version=YYYY-MM-DD-preview.",
+    );
+  }
+  return value;
+}
+
 /** Validates an existing project endpoint: https://RESOURCE.services.ai.azure.com/api/projects/PROJECT. */
 export function projectEndpoint(env) {
   const value = env.FOUNDRY_PROJECT_ENDPOINT?.trim();
@@ -154,15 +171,19 @@ export function responsesAgentDefinition(env, { managedModel = false, mcp = fals
   if (foundryIq) {
     (responses.tools ??= []).push({
       type: "mcp", server_label: "knowledge",
-      server_url: required(env, "FOUNDRY_IQ_MCP_URL"),
+      server_url: foundryIqUrl(env),
       project_connection_id: required(env, "FOUNDRY_IQ_CONNECTION_ID"),
       allowed_tools: ["knowledge_base_retrieve"], require_approval: "never",
     });
     responses.instructions += " For policy questions, use knowledge_base_retrieve on the knowledge server.";
   }
   if (toolbox) {
+    const name = required(env, "FOUNDRY_TOOLBOX_NAME");
+    if (responses.tools?.some((tool) => tool.server_label === name)) {
+      throw new DemoError(`FOUNDRY_TOOLBOX_NAME conflicts with the enabled MCP server label '${name}'.`);
+    }
     (responses.tools ??= []).push({
-      type: "toolbox", toolbox_name: required(env, "FOUNDRY_TOOLBOX_NAME"),
+      type: "toolbox", toolbox_name: name,
       toolbox_version: required(env, "FOUNDRY_TOOLBOX_VERSION"),
       allowed_tools: [required(env, "FOUNDRY_TOOLBOX_READ_ONLY_TOOL")], require_approval: "never",
     });

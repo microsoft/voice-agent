@@ -6,6 +6,7 @@ import asyncio
 import base64
 import contextlib
 import os
+import re
 import signal
 import sys
 from pathlib import Path
@@ -132,17 +133,20 @@ def _add_foundry_tools(definition: VoiceAgentLiveDefinition, *, foundry_iq: bool
     if foundry_iq:
         tools.append(LiveMCPToolInputParam({
             "server_label": "knowledge",
-            "server_url": required("FOUNDRY_IQ_MCP_URL"),
+            "server_url": _foundry_iq_url(),
             "project_connection_id": required("FOUNDRY_IQ_CONNECTION_ID"),
             "allowed_tools": ["knowledge_base_retrieve"],
             "require_approval": "never",
         }))
         responses.instructions += " For policy questions, use knowledge_base_retrieve on the knowledge server."
     if toolbox:
+        name = required("FOUNDRY_TOOLBOX_NAME")
+        if any(tool.get("server_label") == name for tool in tools):
+            raise DemoError(f"FOUNDRY_TOOLBOX_NAME conflicts with the enabled MCP server label '{name}'.")
         # Earlier Projects SDKs expose the same versioned reference under the Realtime type name.
         toolbox_type = getattr(project_models, "LiveToolboxToolInputParam", project_models.VoiceAgentToolboxTool)
         tools.append(toolbox_type({
-            "toolbox_name": required("FOUNDRY_TOOLBOX_NAME"),
+            "toolbox_name": name,
             "toolbox_version": required("FOUNDRY_TOOLBOX_VERSION"),
             "allowed_tools": [required("FOUNDRY_TOOLBOX_READ_ONLY_TOOL")],
             "require_approval": "never",
@@ -688,6 +692,31 @@ def required(name):
     value = os.getenv(name, "").strip()
     if not value:
         raise DemoError(f"Set {name} in .env or the process environment.")
+    return value
+
+
+def _foundry_iq_url() -> str:
+    """The agent stores this URL. Only the project connection should supply credentials."""
+    value = required("FOUNDRY_IQ_MCP_URL")
+    try:
+        url = urlsplit(value)
+        valid = (
+            url.scheme == "https"
+            and url.hostname
+            and not re.search(r"[\s\\]", value)
+            and url.username is None
+            and url.password is None
+            and url.port in (None, 443)
+            and not url.fragment
+            and (not url.query or re.fullmatch(r"api-version=[0-9]{4}-[0-9]{2}-[0-9]{2}(?:-[Pp]review)?", url.query))
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        raise DemoError(
+            "FOUNDRY_IQ_MCP_URL must use HTTPS (port 443) without credentials or fragments. "
+            "Use no query or only ?api-version=YYYY-MM-DD or ?api-version=YYYY-MM-DD-preview."
+        )
     return value
 
 

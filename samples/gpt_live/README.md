@@ -38,11 +38,13 @@ Use `--foundry-iq` or `--toolbox` in place of `--mcp` in either language, or com
 These options require an endpoint with native Foundry tool resolution for Live agents.
 Keep `AGENT_NAME` empty. No separate prompt agent or client-side MCP executor is needed.
 
-- **IQ**: set `FOUNDRY_IQ_MCP_URL` to the full knowledge base MCP endpoint and `FOUNDRY_IQ_CONNECTION_ID`
-  to its project connection name. Grant retrieval permission to the connection identity. The example
-  allows only `knowledge_base_retrieve`.
+- **IQ**: set `FOUNDRY_IQ_MCP_URL` to the HTTPS knowledge base MCP endpoint (port 443) without credentials
+  or a fragment. The only optional query is `?api-version=YYYY-MM-DD` or `?api-version=YYYY-MM-DD-preview`.
+  Set `FOUNDRY_IQ_CONNECTION_ID` to its project connection name and grant the connection identity retrieval
+  permission. The example allows only `knowledge_base_retrieve`.
 - **Toolbox**: set `FOUNDRY_TOOLBOX_NAME` and `FOUNDRY_TOOLBOX_VERSION` to a published version in the
-  same project. Set `FOUNDRY_TOOLBOX_READ_ONLY_TOOL` to the exact published name of one trusted lookup.
+  same project. The toolbox name doubles as an MCP server label, so avoid `knowledge` with `--foundry-iq`
+  and `mslearn` with `--mcp`. Set `FOUNDRY_TOOLBOX_READ_ONLY_TOOL` to the exact published name of one trusted lookup.
   These samples use `require_approval: never` for the explicitly selected read-only tools. Do not select
   tools that change state, require confirmation, or access data you cannot share with the model.
 
