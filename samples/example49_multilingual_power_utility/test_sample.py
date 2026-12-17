@@ -303,21 +303,36 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.browser.sent[3]["language"], "Mandarin")
         self.assertFalse(self.upstream.sent)
 
-    async def test_click_interrupt_cancels_and_replacement_clears_the_sample_input(self):
+    async def test_replacement_cancels_the_reply_and_clears_uncommitted_audio(self):
         await self.start()
-        await self.browser.frames.put(message({"type": "interrupt"}))
         await self.turn("r1")
         await until(lambda: self.browser.sent)
         await self.browser.frames.put(WSMessage(WSMsgType.BINARY, b"\0\0" * 10, None))
         await self.browser.frames.put(message({"type": "replace_input"}))
-        await until(lambda: len(self.upstream.sent) == 4)
+        await until(lambda: len(self.upstream.sent) == 3)
         kinds = [event["type"] for event in self.upstream.sent]
-        self.assertEqual(kinds, ["input_audio_buffer.append", "response.cancel",
-                                 "input_audio_buffer.clear", "input_audio_buffer.append"])
+        self.assertEqual(kinds, ["input_audio_buffer.append", "response.cancel", "input_audio_buffer.clear"])
         await self.upstream.feed({"type": "response.done", "response": {"id": "r1", "status": "cancelled", "output": []}})
-        await self.browser.frames.put(message({"type": "unexpected"}))
+        await self.browser.frames.put(message({"type": "interrupt"}))
         with self.assertRaises(ValueError):
             await self.task
+
+    async def test_question_clicked_before_the_previous_audio_was_committed_is_answered(self):
+        await self.start()
+        # Sample A starts; the user clicks sample B before the Agent commits A.
+        await self.upstream.feed({"type": "input_audio_buffer.speech_started", "item_id": "a"})
+        await until(lambda: self.browser.sent)
+        await self.browser.frames.put(message({"type": "replace_input"}))
+        await until(lambda: self.upstream.sent)
+        self.assertEqual([e["type"] for e in self.upstream.sent], ["input_audio_buffer.clear"])
+        # Observed live: after a mid-utterance clear the Agent answers B with no new
+        # speech_started or committed event. The response must still become a new turn.
+        await self.upstream.feed({"type": "response.created", "response": {"id": "r2"}})
+        await self.upstream.feed({"type": "response.output_audio.delta", "response_id": "r2", "item_id": "x", "delta": "AAAA"})
+        await self.upstream.feed({"type": "response.done", "response": {"id": "r2", "status": "completed", "output": []}})
+        await until(lambda: any(e["type"] == "turn_done" for e in self.browser.sent))
+        self.assertEqual([(e["type"], e["turn"]) for e in self.browser.sent], [
+            ("speech_started", 1), ("speech_started", 2), ("committed", 2), ("audio", 2), ("turn_done", 2)])
 
     async def test_recoverable_errors_continue_and_failed_replies_do_not_end_the_call(self):
         await self.start()

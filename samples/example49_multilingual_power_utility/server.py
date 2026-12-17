@@ -167,7 +167,7 @@ async def demo_call(browser: web.WebSocketResponse) -> None:
             not isinstance(ask, dict) or set(ask) != {"type", "question", "locale"} or ask["type"] != "ask"
             or ask["question"] not in QUESTIONS or ask["locale"] not in LOCALES
         ):
-            if ask == {"type": "interrupt"}:
+            if ask == {"type": "replace_input"}:
                 continue
             raise ValueError("Unsupported preview request.")
         turn += 1

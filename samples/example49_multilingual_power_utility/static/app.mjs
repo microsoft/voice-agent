@@ -171,7 +171,8 @@ function interruptTurn(current) {
   current.answer = null;
   current.next = [];
   current.pendingNext = [];
-  if (current.ws.readyState === WebSocket.OPEN) current.ws.send(JSON.stringify({ type: "interrupt" }));
+  // Also drops any uncommitted audio, so a new question never joins the old one.
+  if (current.ws.readyState === WebSocket.OPEN) current.ws.send(JSON.stringify({ type: "replace_input" }));
 }
 
 function receive(current, event) {
@@ -269,7 +270,6 @@ function forwardMic(current, bytes) {
   if (current.callerHandle) {
     // The caller spoke over a sample question: drop the sample and use their speech.
     interruptTurn(current);
-    current.ws.send(JSON.stringify({ type: "replace_input" }));
     current.scripted = false;
     current.lastQuestion = null;
     if (current.exampleNode) current.exampleNode.textContent = text("interrupted");

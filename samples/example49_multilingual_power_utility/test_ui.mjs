@@ -59,6 +59,22 @@ test("played audio is zeroed as echo, while sustained speech can replace a sampl
   assert.ok(released.at(-1).bytes.some(value => value !== 0));
 });
 
+test("echo spanning playback blocks, including blocks shorter than a frame, is still zeroed", () => {
+  const reference = Float32Array.from({ length: 12000 }, (_, index) => Math.sin(index / 7 + index * index / 4e6) * 0.4);
+  const filter = new MicFilter();
+  // Same block sizes as VoiceAudio.pump(): up to 2400 samples, plus short service deltas.
+  let offset = 0;
+  for (const size of [2400, 900, 700, 2400, 2400, 2400, 800]) {
+    filter.remember(reference.slice(offset, offset + size), offset / 24000);
+    offset += size;
+  }
+  assert.equal(filter.references.length, 1);
+  for (const at of [1800, 2700, 3700, 6500]) {
+    const [sent] = filter.accept(frame(reference.slice(at, at + 1200).map(value => value * 0.3)), at / 24000, false);
+    assert.ok(sent.bytes.every(value => value === 0), `echo at sample ${at}`);
+  }
+});
+
 test("every interface string exists in all three languages and the choice is remembered", () => {
   for (const locale of LOCALES) assert.deepEqual(Object.keys(words[locale]).sort(), Object.keys(words.en).sort());
   const values = new Map();

@@ -15,8 +15,6 @@ from power_utility import MODEL, RATE, SERVER_LABEL, TOOL_NAME, VOICE, VOICE_TYP
 
 LOG = logging.getLogger(__name__)
 MAX_PACKET = 9600
-# 200 ms of silence separates an abandoned example from the caller's own speech.
-SILENCE = base64.b64encode(bytes(RATE // 5 * 2)).decode("ascii")
 # Realtime error codes caused by one request racing the current turn. The
 # session remains usable, so the call continues. Every other error ends it.
 RECOVERABLE_ERROR_CODES = {
@@ -95,12 +93,12 @@ def knowledge(item: dict[str, Any]) -> dict[str, str]:
 
 async def run(browser, upstream) -> None:
     """Relay one call until either side closes. Raises on session-level failures."""
-    state = {"turn": 0, "input": None, "active": None, "awaiting": False, "voiced": False}
+    state = {"turn": 0, "input": None, "active": None, "awaiting": False, "voiced": False, "replaced": False}
     pending_tools: dict[str, str] = {}
     captions: dict[str, int] = {}
 
     def invalidate():
-        state.update(input=None, active=None, awaiting=False)
+        state.update(input=None, active=None, awaiting=False, replaced=False)
         pending_tools.clear()
 
     async def to_agent():
@@ -114,17 +112,18 @@ async def run(browser, upstream) -> None:
                 continue
             if frame.type != aiohttp.WSMsgType.TEXT:
                 raise ConnectionError("Browser WebSocket closed.")
-            control = json.loads(frame.data)
-            if control not in ({"type": "interrupt"}, {"type": "replace_input"}):
-                raise ValueError("Only audio, interrupt and replace_input are accepted.")
-            # A suggestion click or caller speech replaces the turn in progress.
-            cancel = state["active"] is not None
+            if json.loads(frame.data) != {"type": "replace_input"}:
+                raise ValueError("Only audio and replace_input are accepted.")
+            # A suggestion click or caller speech replaces the turn in progress:
+            # cancel the reply and drop any uncommitted audio before the new input.
+            cancel, speaking = state["active"] is not None, state["input"] is not None
             invalidate()
+            # If the Agent's VAD was mid-utterance, it keeps that state after the clear:
+            # the new input gets no speech_started or committed, only a response.
+            state["replaced"] = speaking
             if cancel:
                 await upstream.send_json({"type": "response.cancel", "event_id": f"cancel-{uuid.uuid4().hex}"})
-            if control["type"] == "replace_input":
-                await upstream.send_json({"type": "input_audio_buffer.clear"})
-                await upstream.send_json({"type": "input_audio_buffer.append", "audio": SILENCE})
+            await upstream.send_json({"type": "input_audio_buffer.clear"})
 
     async def from_agent():
         while True:
@@ -155,6 +154,11 @@ async def run(browser, upstream) -> None:
                         "type": "user_caption", "turn": caption_turn, "item_id": event["item_id"],
                         "text": text[:4000] if isinstance(text, str) else "",
                     })
+            elif kind == "response.created" and state["replaced"] and not state["active"]:
+                state["turn"] = turn = turn + 1
+                state.update(active=(event.get("response") or {}).get("id"), replaced=False, voiced=False)
+                await browser.send_json({"type": "speech_started", "turn": turn})
+                await browser.send_json({"type": "committed", "turn": turn, "item_id": None})
             elif kind == "response.created" and state["awaiting"]:
                 state.update(active=(event.get("response") or {}).get("id"), awaiting=False, voiced=False)
             elif (

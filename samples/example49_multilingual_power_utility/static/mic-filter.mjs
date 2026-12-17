@@ -2,6 +2,7 @@
 // microphone. Zero frames that strongly correlate with recently played audio
 // (answers or sample callers) so they are neither sent nor treated as barge-in.
 const RATE = 24000;
+const KEEP = RATE * 2; // the search window only reaches 0.25 s back
 
 function echoes(frame, reference, position) {
   const step = 12;
@@ -28,8 +29,20 @@ export class MicFilter {
   references = [];
 
   // samples: Float32Array at 24 kHz; start: AudioContext time when playback starts.
+  // Back-to-back playback blocks are merged, so an echo frame that spans two
+  // blocks, or blocks shorter than a frame, can still be matched.
   remember(samples, start) {
-    if (!this.references.length || start < this.references.at(-1).start) this.references = [];
+    const last = this.references.at(-1);
+    if (last && start < last.start) this.references = [];
+    else if (last && Math.abs(last.start + last.samples.length / RATE - start) < 0.002) {
+      const merged = new Float32Array(last.samples.length + samples.length);
+      merged.set(last.samples);
+      merged.set(samples, last.samples.length);
+      const drop = Math.max(0, merged.length - KEEP);
+      last.samples = merged.subarray(drop);
+      last.start += drop / RATE;
+      return;
+    }
     this.references.push({ samples, start });
   }
 

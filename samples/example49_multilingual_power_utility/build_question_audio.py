@@ -1,4 +1,4 @@
-"""Synthesize the suggested caller questions with your own Azure Speech resource (Entra ID auth)."""
+"""Synthesize the suggested caller questions with your own Azure Speech resource (Microsoft Entra ID)."""
 
 from __future__ import annotations
 
@@ -59,13 +59,16 @@ def check_wave(data: bytes) -> float:
 
 async def build(args) -> None:
     import aiohttp
-    from azure.identity.aio import AzureCliCredential
+    from azure.identity.aio import AzureCliCredential, DefaultAzureCredential
 
+    mode = os.getenv("AZURE_CREDENTIAL_MODE", "cli")
+    if mode not in {"cli", "default"}:
+        raise ValueError("AZURE_CREDENTIAL_MODE must be cli or default.")
     catalog = json.loads((ROOT / "questions.json").read_text(encoding="utf-8"))
     manifest_path = OUTPUT / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
     endpoint = tts_endpoint()
-    async with AzureCliCredential() as credential, aiohttp.ClientSession(
+    async with (AzureCliCredential() if mode == "cli" else DefaultAzureCredential()) as credential, aiohttp.ClientSession(
         timeout=aiohttp.ClientTimeout(total=90), trust_env=True,
     ) as http:
         for question in catalog["questions"]:
