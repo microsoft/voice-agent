@@ -1,0 +1,257 @@
+{
+  "bills": {
+    "en": {
+      "title": "View past bills",
+      "scope": "Residential and business accounts",
+      "summary": "Sign in to the Harbour Power Demo app or online account to view and download bills issued in the past 18 months. For older copies, send a copy request in the app; copies are posted within 5 working days."
+    },
+    "zh-HK": {
+      "title": "查閱以往電費單",
+      "scope": "住宅及商業賬戶",
+      "summary": "登入港灣電力示範手機應用程式或網上賬戶，可以查閱及下載過去18個月內發出的電費單。如需更早的副本，可在應用程式內提交副本申請，副本會在5個工作天內寄出。"
+    },
+    "zh-CN": {
+      "title": "查阅以往电费单",
+      "scope": "住宅及商业账户",
+      "summary": "登录港湾电力示范手机应用或网上账户，可以查阅和下载过去18个月内的电费单。如果需要更早的副本，可以在应用里提交副本申请，副本会在5个工作日内寄出。"
+    }
+  },
+  "ebill": {
+    "en": {
+      "title": "Electronic bills and bill alerts",
+      "scope": "Residential and business accounts",
+      "summary": "Switch to electronic bills in the app under Account, then Bill delivery. Paper bills stop from the next billing cycle. Bill alerts can go to email or app notifications; change them under Notification settings."
+    },
+    "zh-HK": {
+      "title": "電子賬單及賬單提示",
+      "scope": "住宅及商業賬戶",
+      "summary": "在應用程式的「賬戶」再選「賬單遞送」，就可以改收電子賬單，由下一個賬單週期起不再寄出紙本。賬單提示可以用電郵或應用程式通知接收，在「通知設定」更改。"
+    },
+    "zh-CN": {
+      "title": "电子账单和账单提醒",
+      "scope": "住宅及商业账户",
+      "summary": "在应用里进入“账户”，再选“账单递送”，就能改收电子账单，从下一个账单周期起不再寄纸质账单。账单提醒可以通过电子邮件或应用通知接收，在“通知设置”里修改。"
+    }
+  },
+  "payment": {
+    "en": {
+      "title": "Ways to pay",
+      "scope": "Residential accounts",
+      "summary": "Scan the FPS QR code printed on the bill with a banking app or stored-value wallet, pay in the app with a saved card, set up bank autopay, or pay cash at partner convenience stores up to 5,000 Hong Kong dollars per bill. Some payment platforms may charge their own fees."
+    },
+    "zh-HK": {
+      "title": "繳費方法",
+      "scope": "住宅賬戶",
+      "summary": "可用銀行手機應用程式或儲值支付工具掃描電費單上的轉數快二維碼，亦可在應用程式用已儲存的信用卡付款、設定銀行自動轉賬，或到合作便利店以現金繳費，每張電費單上限為港幣5,000元。個別付款平台可能另收手續費。"
+    },
+    "zh-CN": {
+      "title": "缴费方式",
+      "scope": "住宅账户",
+      "summary": "可以用银行手机应用或储值支付工具扫描电费单上的转数快二维码，也可以在应用里用已保存的信用卡付款、设置银行自动转账，或者到合作便利店用现金缴费，每张电费单上限是5,000港元。个别支付平台可能另收手续费。"
+    }
+  },
+  "autopay": {
+    "en": {
+      "title": "Bank autopay",
+      "scope": "Residential and business accounts",
+      "summary": "Set up autopay in the app or with your bank's direct debit form. Bank processing usually takes about three weeks. Keep paying another way until a bill shows that autopay has been arranged."
+    },
+    "zh-HK": {
+      "title": "銀行自動轉賬",
+      "scope": "住宅及商業賬戶",
+      "summary": "可在應用程式或用銀行的直接付款授權表格設定自動轉賬，銀行處理一般需時約三星期。在電費單顯示已安排自動轉賬之前，請繼續用其他方法繳費。"
+    },
+    "zh-CN": {
+      "title": "银行自动转账",
+      "scope": "住宅及商业账户",
+      "summary": "可以在应用里或用银行的直接付款授权表设置自动转账，银行处理一般需要大约三周。在电费单显示已安排自动转账之前，请继续用其他方式缴费。"
+    }
+  },
+  "late_payment": {
+    "en": {
+      "title": "Late payment",
+      "scope": "Residential and business accounts",
+      "summary": "Payment is due 21 days after the bill date. If it is still unpaid, a reminder is sent, and a late charge of 1.5 percent of the overdue amount may be added 14 days after the reminder."
+    },
+    "zh-HK": {
+      "title": "逾期繳費",
+      "scope": "住宅及商業賬戶",
+      "summary": "電費須於賬單日期後21日內繳付。如仍未繳付，會收到提示通知；提示發出14日後仍未繳付，可能按逾期金額加收百分之一點五的逾期附加費。"
+    },
+    "zh-CN": {
+      "title": "逾期缴费",
+      "scope": "住宅及商业账户",
+      "summary": "电费需要在账单日期后21天内缴付。如果仍未缴付，会收到提醒通知；提醒发出14天后还没缴付，可能按逾期金额加收百分之一点五的逾期附加费。"
+    }
+  },
+  "payment_help": {
+    "en": {
+      "title": "Help with paying",
+      "scope": "Residential accounts",
+      "summary": "Customers having difficulty paying can ask for an instalment plan of up to six months through the app chat or customer service. Each request is reviewed individually; approval is not guaranteed."
+    },
+    "zh-HK": {
+      "title": "繳費援助",
+      "scope": "住宅賬戶",
+      "summary": "如繳費有困難，可透過應用程式對話或客戶服務申請最長六個月的分期繳費安排。每宗申請會個別審批，並不保證獲批。"
+    },
+    "zh-CN": {
+      "title": "缴费帮助",
+      "scope": "住宅账户",
+      "summary": "如果缴费有困难，可以通过应用里的对话或客服申请最长六个月的分期缴费安排。每个申请都会单独审核，不保证一定批准。"
+    }
+  },
+  "bill_estimate": {
+    "en": {
+      "title": "Estimated bills",
+      "scope": "Residential and business accounts",
+      "summary": "If the meter could not be read, the bill is estimated and marked E. For homes the estimate uses usage in the same period last year, or the average of the last three bills when there is no history. For shops and offices it uses the average of the last two billing periods."
+    },
+    "zh-HK": {
+      "title": "估計電費單",
+      "scope": "住宅及商業賬戶",
+      "summary": "如未能讀取電錶，電費單會按估計用電量計算，並標示E字。住宅會參考去年同期用電量；如沒有紀錄，就用最近三張電費單的平均數。商舖及辦公室則參考最近兩個賬單期的平均用電量。"
+    },
+    "zh-CN": {
+      "title": "估算电费单",
+      "scope": "住宅及商业账户",
+      "summary": "如果没能读取电表，电费单会按估算用电量计算，并标注字母E。住宅参考去年同期的用电量；如果没有记录，就用最近三张电费单的平均数。商铺和办公室参考最近两个账单期的平均用电量。"
+    }
+  },
+  "meter_reading": {
+    "en": {
+      "title": "Submit your own meter reading",
+      "scope": "Residential accounts with an estimated bill",
+      "summary": "Within 7 days of an estimated bill, you can submit your own reading in the app with a photo of the meter. The next actual reading corrects any difference, so the next bill may go up or down. A refund is not guaranteed."
+    },
+    "zh-HK": {
+      "title": "自行提交電錶讀數",
+      "scope": "收到估計電費單的住宅賬戶",
+      "summary": "收到估計電費單後7日內，可在應用程式連同電錶相片提交讀數。下次實際讀錶會調整差額，下一張電費單可能增加或減少，並不保證一定有退款。"
+    },
+    "zh-CN": {
+      "title": "自己提交电表读数",
+      "scope": "收到估算电费单的住宅账户",
+      "summary": "收到估算电费单后7天内，可以在应用里连同电表照片提交读数。下次实际抄表会调整差额，下一张电费单可能增加也可能减少，不保证一定能退款。"
+    }
+  },
+  "smart_meter": {
+    "en": {
+      "title": "Smart meters",
+      "scope": "Residential accounts",
+      "summary": "A smart meter sends readings automatically every 30 minutes, so bills are no longer estimated. Daily and hourly usage appears in the app the next day. Installation is free and booked by appointment."
+    },
+    "zh-HK": {
+      "title": "智能電錶",
+      "scope": "住宅賬戶",
+      "summary": "智能電錶每30分鐘自動傳送讀數，電費單不再需要估計。每日及每小時用電量會在翌日於應用程式顯示。安裝免費，須預約時間。"
+    },
+    "zh-CN": {
+      "title": "智能电表",
+      "scope": "住宅账户",
+      "summary": "智能电表每30分钟自动上传读数，电费单不再需要估算。每天和每小时的用电量第二天会在应用里显示。安装免费，需要预约时间。"
+    }
+  },
+  "moving": {
+    "en": {
+      "title": "Moving home",
+      "scope": "Residential accounts",
+      "summary": "Apply in the app to close the old account at least 4 working days before you move out. You can close the old account and open supply at the new address in one application."
+    },
+    "zh-HK": {
+      "title": "搬遷",
+      "scope": "住宅賬戶",
+      "summary": "請於遷出日期最少4個工作天前，在應用程式申請終止舊住址的賬戶。終止舊賬戶及開通新住址電力供應，可以在同一個申請內一併辦理。"
+    },
+    "zh-CN": {
+      "title": "搬家",
+      "scope": "住宅账户",
+      "summary": "请在搬出日期至少4个工作日前，在应用里申请注销原住处的账户。注销旧账户和开通新住处的供电，可以在同一个申请里一起办理。"
+    }
+  },
+  "deposit": {
+    "en": {
+      "title": "Deposit after closing an account",
+      "scope": "Residential accounts",
+      "summary": "The final bill is deducted from the deposit. The remaining balance can move to your new account, or be refunded to a bank account about 7 working days after the final bill is issued."
+    },
+    "zh-HK": {
+      "title": "結束賬戶後的按金",
+      "scope": "住宅賬戶",
+      "summary": "最後一張電費單會從按金扣除。按金餘額可以轉到新賬戶，或於最後電費單發出後約7個工作天退回銀行戶口。"
+    },
+    "zh-CN": {
+      "title": "注销账户后的押金",
+      "scope": "住宅账户",
+      "summary": "最后一张电费单会从押金里扣除。剩下的押金可以转到新账户，或者在最后一张电费单发出后大约7个工作日退回银行账户。"
+    }
+  },
+  "account_number": {
+    "en": {
+      "title": "Finding your account number",
+      "scope": "Residential and business accounts",
+      "summary": "Your 10-digit account number is at the top right of every bill, under Account in the app, and in the confirmation email sent when the account was opened. This assistant cannot look up an individual account number."
+    },
+    "zh-HK": {
+      "title": "查找賬戶號碼",
+      "scope": "住宅及商業賬戶",
+      "summary": "10位數字的賬戶號碼印在每張電費單右上角，亦可在應用程式的「賬戶」頁面，以及開戶時收到的確認電郵找到。本助理無法查詢個別賬戶號碼。"
+    },
+    "zh-CN": {
+      "title": "查找用电户号",
+      "scope": "住宅及商业账户",
+      "summary": "10位数的用电户号印在每张电费单右上角，也可以在应用的“账户”页面，以及开户时收到的确认邮件里找到。本助手无法查询个人户号。"
+    }
+  },
+  "outage": {
+    "en": {
+      "title": "Power cuts",
+      "scope": "All customers",
+      "summary": "First check whether your main switch has tripped and whether neighbours have power. If it is not just your home, report it at any hour on the app's outage page or through the 24-hour emergency line. This assistant cannot see live outage status or restoration times."
+    },
+    "zh-HK": {
+      "title": "停電",
+      "scope": "所有客戶",
+      "summary": "先檢查總掣有否跳掣，以及鄰居有沒有電。如果不只你家停電，可隨時在應用程式的停電頁面或透過24小時緊急熱線報告。本助理無法查看即時停電狀況或恢復供電時間。"
+    },
+    "zh-CN": {
+      "title": "停电",
+      "scope": "所有客户",
+      "summary": "先检查总闸有没有跳闸，以及邻居家有没有电。如果不只是你家停电，可以随时在应用的停电页面或通过24小时紧急热线报修。本助手无法查看实时停电情况或恢复供电时间。"
+    }
+  },
+  "support": {
+    "en": {
+      "title": "Contacting customer service",
+      "scope": "All customers",
+      "summary": "For bill and account questions, use the app chat or the customer service line printed on your bill, Monday to Saturday from 8 a.m. to 8 p.m. Emergencies such as power cuts are handled 24 hours a day."
+    },
+    "zh-HK": {
+      "title": "聯絡客戶服務",
+      "scope": "所有客戶",
+      "summary": "有關電費單及賬戶的查詢，可使用應用程式對話，或致電印在電費單上的客戶服務熱線，服務時間為星期一至六上午8時至晚上8時。停電等緊急事故24小時處理。"
+    },
+    "zh-CN": {
+      "title": "联系客服",
+      "scope": "所有客户",
+      "summary": "电费单和账户相关的问题，可以用应用里的对话，或拨打电费单上印的客服热线，服务时间是周一至周六早上8点到晚上8点。停电等紧急情况24小时处理。"
+    }
+  },
+  "open_account": {
+    "en": {
+      "title": "Opening a new account",
+      "scope": "Residential accounts",
+      "summary": "Apply in the app at least 3 working days before you need power, with identity details and proof of the address. A deposit of about two months' estimated usage applies and is shown in the confirmation email."
+    },
+    "zh-HK": {
+      "title": "開立新賬戶",
+      "scope": "住宅賬戶",
+      "summary": "請於需要供電日期最少3個工作天前，在應用程式提交身份資料及住址證明申請。須繳付約相等於兩個月估計用電量的按金，金額會在確認電郵列明。"
+    },
+    "zh-CN": {
+      "title": "开立新账户",
+      "scope": "住宅账户",
+      "summary": "请在需要供电日期至少3个工作日前，在应用里提交身份信息和住址证明申请。需要缴纳大约相当于两个月估算用电量的押金，金额会在确认邮件里注明。"
+    }
+  }
+}
