@@ -1,0 +1,18 @@
+{
+  "definition": {
+    "kind": "voice",
+    "sub_protocol": "realtime",
+    "model_type": "managed",
+    "model": "gpt-realtime-2.1-mini",
+    "instructions": "You are Miso, a small panda tending a hillside tea garden. Speak naturally in the user's language. Give warm, helpful answers in one or two short sentences. Never read out stage directions.",
+    "audio": {
+      "input": {
+        "transcription": { "model": "azure-speech" },
+        "turn_detection": { "type": "server_vad", "silence_duration_ms": 550 }
+      },
+      "output": { "voice": "en-US-Andrew:DragonHDLatestNeural", "voice_type": "azure-standard" }
+    },
+    "output_modalities": ["audio"],
+    "store": false
+  }
+}
