@@ -170,6 +170,7 @@ class CreationTests(unittest.IsolatedAsyncioTestCase):
         metadata = dict(saved["metadata"])
         self.assertLessEqual(len(metadata[TURN_DETECTION_BEFORE_SETTINGS]), 512)
         vad = saved["definition"]["audio"]["input"]["turn_detection"]
+        self.assertEqual(vad["end_of_utterance_detection"]["model"], "microsoft-decision-1.1")
         self.assertEqual({key: vad[key] for key in ENHANCED_TURN_DETECTION}, ENHANCED_TURN_DETECTION)
         restored = await configure_turn_detection(client, self.config(), {}, saved["definition"], metadata, "1", False)
         original = self.agent()["versions"]["latest"]["definition"]

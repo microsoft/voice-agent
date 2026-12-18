@@ -43,7 +43,7 @@ turn_detection = {
                 "mm-hm", "uh-huh", "okay", "yeah", "right", "got it",
             ],
             "interruption_phrases": ["stop", "wait", "hold on"],
-            # For other speech, microsoft-decision-1 judges from what the
+            # For other speech, the classifier judges from what the
             # caller has heard whether the speech takes the turn: "what?"
             # does, "yeah, that makes sense" doesn't.
             "turn_taking_classifier": {"threshold": 0.5},
@@ -52,11 +52,11 @@ turn_detection = {
         },
         "while_assistant_not_speaking": {"num_words": 1},
     },
-    # Decide when the caller ends a turn: microsoft-decision-1 reads the
+    # Decide when the caller ends a turn: microsoft-decision-1.1 reads the
     # transcript and the agent's last utterance, so a pause in the middle of
     # an order number doesn't end the turn.
     "end_of_utterance_detection": {
-        "model": "microsoft-decision-1",
+        "model": "microsoft-decision-1.1",
         "threshold_level": "high",
         "timeout_ms": 1500,
     },

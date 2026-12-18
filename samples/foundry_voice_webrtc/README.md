@@ -591,8 +591,12 @@ the GPT Live protocol.
 
 | Checkbox | Saved behavior |
 | --- | --- |
-| Checked: after | Applies [`enhanced-turn-detection.json`](enhanced-turn-detection.json) and `mai-transcribe-2-streaming`. Includes backchannel filtering, explicit interruption phrases, a three-word speech-start threshold while the assistant speaks, and `microsoft-decision-1` end-of-turn detection with the seven-digit account-number rule. |
+| Checked: after | Applies [`enhanced-turn-detection.json`](enhanced-turn-detection.json) and `mai-transcribe-2-streaming`. Includes backchannel filtering, explicit interruption phrases, a three-word speech-start threshold while the assistant speaks, and `microsoft-decision-1.1` end-of-turn detection with the seven-digit account-number rule. |
 | Unchecked: before, on supported models | Restores the previous turn-detection and transcription settings, then applies the transcription language policy above: auto-detect except for the two Azure Speech models. |
+
+If an existing Agent reports `invalid_eou_config` for an older model name,
+turn the preset off and apply settings, then turn it back on and apply again
+to save the updated preset with `microsoft-decision-1.1`.
 
 The UI labels pending changes as **Not saved** until publication succeeds.
 Apply between calls, then start a new conversation. Changes affect the shared
