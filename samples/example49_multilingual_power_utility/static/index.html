@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Harbour Power Demo</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/app.mjs"></script>
+</head>
+<body>
+  <main class="app" data-state="home">
+    <header class="topbar">
+      <span class="brand">
+        <img src="/assets/mark.svg" alt="" width="34" height="34">
+        <span><strong id="brand"></strong><small id="sample"></small></span>
+      </span>
+      <span id="mode" class="mode"></span>
+    </header>
+    <div class="language-row">
+      <span id="language-label"></span>
+      <div id="languages" class="language-picker" role="group" aria-labelledby="language-label"></div>
+    </div>
+    <section id="home">
+      <div class="hero">
+        <div class="voice-orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <p class="eyebrow" id="welcome"></p>
+        <h1 id="hero-title"></h1>
+      </div>
+      <div class="section-heading"><h2 id="popular-label"></h2><span id="tap-hint"></span></div>
+      <div id="popular" class="popular-grid"></div>
+    </section>
+    <section id="conversation" hidden>
+      <div class="conversation-heading"><span class="live-dot"></span><h2 id="conversation-title"></h2><code id="session"></code></div>
+      <div id="captions" role="log" aria-live="polite"></div>
+    </section>
+    <section id="follow-ups" hidden>
+      <div class="section-heading"><h2 id="follow-label"></h2><span id="follow-hint"></span></div>
+      <div id="suggestions" class="suggestion-list"></div>
+    </section>
+    <div class="bottom">
+      <p id="status" role="status"></p>
+      <p id="note" role="status" hidden></p>
+      <div class="controls">
+        <button id="start" type="button" class="primary"></button>
+        <button id="mute" type="button" aria-pressed="false" hidden></button>
+        <button id="end" type="button" hidden></button>
+      </div>
+      <p class="privacy" id="privacy"></p>
+      <p class="disclosure" id="disclosure"></p>
+    </div>
+  </main>
+</body>
+</html>
