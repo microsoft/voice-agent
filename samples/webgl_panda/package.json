@@ -1,0 +1,19 @@
+{
+  "name": "foundry-voice-agent-webgl-panda",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "check:browser": "node browser-check.js"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "ws": "8.23.2"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

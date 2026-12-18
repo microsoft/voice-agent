@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Miso · Tea Garden</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap" nonce="miso">
+    { "imports": { "three": "/three/build/three.module.js" } }
+  </script>
+  <script type="module" src="app.js"></script>
+  <main>
+    <section id="garden" aria-label="Miso’s tea garden">
+      <header><b>茶 &nbsp; TEA GARDEN</b><span id="state" role="status">Loading Miso…</span></header>
+      <canvas aria-label="Miso, a 3D panda with a tiny tea sprout"></canvas>
+      <div id="gestures" aria-label="Try a gesture">
+        <button>Wave</button><button>Celebrate</button><button>Curious</button><button>Bow</button
+        ><button>Comfort</button>
+      </div>
+    </section>
+    <aside>
+      <small>FOUNDRY VOICE AGENT</small>
+      <h1>Meet Miso<span>.</span></h1>
+      <p>Tea gardener &amp; conversation partner</p>
+      <div id="chat" role="log"><div>Hi! Ask me about my garden, or say “wave hello.”</div></div>
+      <form>
+        <input maxlength="1500" required aria-label="Message Miso" placeholder="Type a message…" /><button
+          aria-label="Send"
+        >
+          ↑
+        </button>
+      </form>
+      <footer><button id="talk">Start talking</button><button id="end" disabled>End</button></footer>
+      <p class="note">
+        Messages and live microphone audio go to Azure. Your mic stays off until you start talking.
+      </p>
+    </aside>
+  </main>
+</html>

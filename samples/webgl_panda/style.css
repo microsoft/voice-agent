@@ -1,0 +1,201 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #e8efe7;
+  color: #173f38;
+  font:
+    16px/1.5 'Segoe UI',
+    sans-serif;
+}
+main {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  max-width: 1360px;
+  margin: auto;
+  padding: 3vw;
+  min-height: 100dvh;
+}
+section,
+aside {
+  position: relative;
+  overflow: hidden;
+}
+section {
+  border-radius: 32px 0 0 32px;
+  background:
+    radial-gradient(circle at 73% 24%, #fff9d6 0 8%, transparent 8.2%),
+    radial-gradient(ellipse at 5% 113%, #659d83 0 32%, transparent 32.2%),
+    radial-gradient(ellipse at 100% 120%, #82b798 0 41%, transparent 41.2%),
+    radial-gradient(ellipse at 12% 96%, #aacdb3 0 44%, transparent 44.2%),
+    linear-gradient(#aadbd5, #fff3ce 70%);
+}
+canvas {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+header,
+#gestures {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  z-index: 1;
+  left: 4%;
+  right: 4%;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+header {
+  top: 4%;
+  justify-content: space-between;
+  font-size: 13px;
+}
+b,
+small {
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+#gestures {
+  bottom: 4%;
+  justify-content: center;
+}
+button,
+#state {
+  border: 0;
+  border-radius: 40px;
+  padding: 11px 16px;
+  background: #ffffffdc;
+  color: inherit;
+  font:
+    600 14px 'Segoe UI',
+    sans-serif;
+}
+button {
+  cursor: pointer;
+  transition: transform 0.18s;
+}
+button:hover:enabled {
+  transform: translateY(-2px);
+  background: #ffde95;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 3vw, 52px);
+  background: #fffdf7;
+  border-radius: 0 32px 32px 0;
+}
+small,
+h1 span {
+  color: #ba531e;
+}
+h1 {
+  font:
+    normal clamp(40px, 4vw, 68px) / 1.1 Georgia,
+    serif;
+  margin: 14px 0 0;
+  letter-spacing: -2px;
+}
+p {
+  margin: 6px 0 20px;
+  color: #506b64;
+}
+#chat {
+  flex: 1 1 220px;
+  overflow: auto;
+  padding-right: 5px;
+  scrollbar-width: thin;
+}
+#chat div {
+  background: #e7f1e9;
+  border-radius: 16px 16px 16px 3px;
+  padding: 12px 16px;
+  margin: 10px 0;
+  max-width: 93%;
+  width: fit-content;
+  overflow-wrap: anywhere;
+}
+#chat .user {
+  background: #ffedce;
+  margin-left: auto;
+  border-radius: 16px 16px 3px;
+}
+form,
+footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+form {
+  border: 1px solid #b8cac0;
+  border-radius: 32px;
+  padding: 5px;
+}
+input {
+  min-width: 0;
+  flex: 1;
+  padding-left: 14px;
+  font: inherit;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+form button,
+#talk {
+  background: #175949;
+  color: white;
+}
+form button:hover:enabled,
+#talk:hover:enabled {
+  background: #207661;
+}
+#talk {
+  flex: 1;
+  padding: 16px;
+}
+#end {
+  background: #edf0ea;
+}
+.note {
+  font-size: 12px;
+  margin: 14px 0 0;
+}
+@media (max-width: 850px) {
+  main {
+    display: block;
+    padding: 0;
+  }
+  section,
+  aside {
+    border-radius: 0;
+  }
+  section {
+    height: 55dvh;
+    min-height: 390px;
+  }
+  aside {
+    min-height: 45dvh;
+  }
+  #gestures button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  #chat {
+    flex-basis: 120px;
+  }
+  small,
+  aside > p:first-of-type {
+    display: none;
+  }
+  h1 {
+    margin: 0;
+    font-size: 32px;
+  }
+}
