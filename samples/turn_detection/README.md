@@ -3,9 +3,9 @@
 Create a voice agent that takes turns more like a person, then talk to it through the microphone and watch each turn decision. Two optional settings under `audio.input.turn_detection` make turn start and turn end detection more accurate:
 
 - **Speech start detection** (`speech_start_detection`) decides whether caller speech takes the turn. Backchannels such as "mm-hm" or "yeah, that makes sense" don't interrupt the agent, while "wait" or "what?" do.
-- **Text EOU based Decision** (`end_of_utterance_detection.model = "microsoft-decision-1"`) decides whether the caller has finished. A pause in the middle of an order number doesn't end the turn.
+- **Text EOU based Decision** (`end_of_utterance_detection.model = "microsoft-decision-1.1"`) decides whether the caller has finished. A pause in the middle of an order number doesn't end the turn.
 
-Both use the `microsoft-decision-1` model, which reads the caller's transcript together with what the agent just said. Both only change configuration; the events and the rest of the agent stay the same.
+Both settings use the caller's transcript and what the agent just said. The client handles the same events with either setting enabled.
 
 The sample also selects one of three input noise suppression modes under `audio.input.noise_reduction` to reduce unwanted turns in noisy environments, or `none` as a baseline.
 
@@ -18,7 +18,7 @@ The sample also selects one of three input noise suppression modes under `audio.
 
 - Python 3.11 or later.
 - Azure CLI signed in with `az login`.
-- A Foundry project with access to voice-based agents and the `gpt-realtime` model, and permission to create agents in it. Support for speech start detection, `microsoft-decision-1`, and the noise suppression modes depends on your resource's region. If create or connect fails, see [Troubleshooting](#troubleshooting).
+- A Foundry project with access to voice-based agents and the `gpt-realtime` model, and permission to create agents in it. Support for speech start detection, `microsoft-decision-1.1`, and the noise suppression modes depends on your resource's region. If create or connect fails, see [Troubleshooting](#troubleshooting).
 - A microphone and speakers or headphones. Use headphones so the agent's speech doesn't feed back into the microphone.
 
 ## 1. Install
@@ -112,16 +112,16 @@ The turn detection configuration in the script:
     "while_assistant_not_speaking": { "num_words": 1 }
   },
   "end_of_utterance_detection": {
-    "model": "microsoft-decision-1",
+    "model": "microsoft-decision-1.1",
     "threshold_level": "high",
     "timeout_ms": 1500
   }
 }
 ```
 
-- While the agent speaks, an exact acknowledgement phrase never takes the turn and speech containing an interruption phrase always does. For other speech, `turn_taking_classifier` asks `microsoft-decision-1` whether it takes the turn, given what the caller has heard. A word count can't tell "yeah, that makes sense" (a backchannel) from "what?" (a turn); the model can. Higher `threshold` values admit fewer turns. `num_words` decides only when the model gives no verdict.
+- While the agent speaks, an exact acknowledgement phrase never takes the turn and speech containing an interruption phrase always does. For other speech, `turn_taking_classifier` decides whether the caller takes the turn based on what the caller has heard. A word count can't tell "yeah, that makes sense" (a backchannel) from "what?" (a turn); the model can. Higher `threshold` values admit fewer turns. `num_words` decides only when the model gives no verdict.
 - The classifier is off while the agent is silent, where `num_words: 1` lets any word take the turn. Turning it on there adds a model call, typically a few hundred milliseconds, before every turn.
-- When the caller pauses, `microsoft-decision-1` judges whether the turn is finished. `threshold_level` `high` waits more often; `timeout_ms` is how long it waits for more speech before the agent answers anyway.
+- When the caller pauses, `microsoft-decision-1.1` judges whether the turn is finished. `threshold_level` `high` waits more often; `timeout_ms` is how long it waits for more speech before the agent answers anyway.
 - Speech start detection needs a streaming transcription model, so the agent uses `azure-speech-streaming`.
 
 Expected output (the version number increases with each run):
@@ -132,7 +132,7 @@ noise_reduction.type: azure_deep_noise_suppression
 echo_cancellation.type: server_echo_cancellation
 turn_detection.type: azure_semantic_vad_multilingual
 speech_start_detection while speaking: turn_taking_classifier threshold=0.5, num_words=3
-end_of_utterance_detection: model=microsoft-decision-1, threshold_level=high, timeout_ms=1500
+end_of_utterance_detection: model=microsoft-decision-1.1, threshold_level=high, timeout_ms=1500
 ```
 
 ## 4. Talk to the agent
@@ -176,7 +176,7 @@ The session-ready line shows the session's noise suppression mode: `off` when th
 | Create reports that the saved version has a different `noise_reduction` or no `echo_cancellation` | The service didn't keep the requested setting. Inspect the saved definition and resource support before running the conversation. |
 | Create or connect fails with `400` about `speech_start_detection` | Use `azure-speech-streaming` or `mai-transcribe-2-streaming` transcription and an Azure semantic VAD type, and don't enable `keyword_interrupt`. |
 | Connect fails with `speech_start_detection_not_supported` | The region doesn't have the turn-taking classifier yet. Remove `turn_taking_classifier` to use only the phrase lists and `num_words`. |
-| Connect fails with `invalid_eou_config` | The region doesn't have `microsoft-decision-1` yet, or the transcription model isn't supported. |
+| Connect fails with `invalid_eou_config` | If the saved version uses an older model name, rerun [step 3](#3-create-the-agent-version) with `microsoft-decision-1.1` and reconnect. Otherwise, check regional support and the transcription model. |
 | The agent answers in the middle of the order number | Pause for less than `timeout_ms`, or raise `timeout_ms`. |
 | Create fails with a permissions error for an identity you don't expect | `DefaultAzureCredential` picked another credential, such as a virtual machine's managed identity. Set `AZURE_TOKEN_CREDENTIALS=AzureCliCredential` to use your Azure CLI sign-in. |
 

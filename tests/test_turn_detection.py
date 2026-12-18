@@ -76,7 +76,7 @@ class TurnDetectionSampleTests(unittest.TestCase):
                 self.assertIn("speech_start_detection", audio_input["turn_detection"])
                 self.assertEqual(
                     audio_input["turn_detection"]["end_of_utterance_detection"]["model"],
-                    "microsoft-decision-1",
+                    "microsoft-decision-1.1",
                 )
                 self.client.agents.create_version.assert_called_once()
                 self.client.agents.get_version.assert_called_once_with(
@@ -128,7 +128,7 @@ class TalkSampleTests(unittest.TestCase):
         turn_detection = {
             "type": "azure_semantic_vad_multilingual",
             "speech_start_detection": {"while_assistant_speaking": {"num_words": 3}},
-            "end_of_utterance_detection": {"model": "microsoft-decision-1"},
+            "end_of_utterance_detection": {"model": "microsoft-decision-1.1"},
         }
         for noise_reduction, expected in (
             ({"noise_reduction": PERSONAL}, "azure_personal_noise_suppression"),
@@ -139,7 +139,7 @@ class TalkSampleTests(unittest.TestCase):
                 self.assertEqual(
                     self.session_ready_line({"turn_detection": turn_detection, **noise_reduction}),
                     "Session ready: speech_start_detection on, "
-                    "end_of_utterance_detection model microsoft-decision-1, "
+                    "end_of_utterance_detection model microsoft-decision-1.1, "
                     f"noise_reduction {expected}",
                 )
 
