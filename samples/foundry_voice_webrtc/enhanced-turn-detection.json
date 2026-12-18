@@ -22,7 +22,7 @@
   "threshold": 0.5,
   "silence_duration_ms": 500,
   "end_of_utterance_detection": {
-    "model": "microsoft-decision-1",
+    "model": "microsoft-decision-1.1",
     "threshold_level": "default",
     "timeout_ms": 2000,
     "instructions": "Decide whether the user has finished their conversational turn, so the assistant should respond now, or has only paused and is likely to keep talking. user_utterance is a live speech transcript up to the current pause; its punctuation is unreliable. Use assistant_last_utterance to judge what kind of answer the user is giving. When assistant_last_utterance is (none), judge from user_utterance alone. Account numbers always have exactly 7 digits; a shorter account number has not been finished.",
