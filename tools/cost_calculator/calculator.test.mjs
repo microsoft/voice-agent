@@ -31,14 +31,15 @@ test("every supported model/hosting/pipeline combination resolves without a miss
   }
 });
 
-test("Azure Realtime uses Pro and Fast uses Lite native speech-to-speech billing", () => {
+test("managed realtime models use Pro, Standard and Lite native speech-to-speech billing", () => {
   for (const [id, tier, expected] of [
     ["azure-realtime", "Pro", [4, 0.4, 16, 32, 0.4, 64]],
-    ["azure-realtime-fast", "Lite", [0.11, 0.04, 0.44, 4, 0.04, 12]],
+    ["azure-realtime-mini", "Std", [0.66, 0.33, 2.64, 11, 0.33, 22]],
+    ["microsoft-realtime-flash", "Lite", [0.11, 0.04, 0.44, 4, 0.04, 12]],
   ]) {
     const m = model(id);
     assert.equal(m.tier, tier);
-    assert.equal(Boolean(m.tierAssumption), id === "azure-realtime-fast");
+    assert.equal(Boolean(m.tierAssumption), id !== "azure-realtime");
     const pipeline = m.managedPipeline;
     assert.equal(pipeline, "native");
     const { rates, sources, usesGlobalReference } = getRates(snapshot, m, "managed", pipeline);
@@ -47,7 +48,7 @@ test("Azure Realtime uses Pro and Fast uses Lite native speech-to-speech billing
     keys.forEach((key, index) => {
       close(rates[key], expected[index]);
       assert.equal(sources[key].armRegionName, "centralindia");
-      assert.ok(sources[key].meterName.startsWith(`Voice Live API ${tier} - LLM `));
+      assert.match(sources[key].meterName, new RegExp(`^Voice Live API ${tier} ?- LLM `));
     });
     const result = calculate({ ...DEFAULTS, nativeText: 150 }, pipeline, rates);
     const [textInput, textCached, textOutput, audioInput, audioCached, audioOutput] = expected;
@@ -64,8 +65,8 @@ test("Azure Realtime uses Pro and Fast uses Lite native speech-to-speech billing
   }
 });
 
-test("Azure models use their correct managed pipeline, never substituted with GPT BYOM rates", () => {
-  for (const id of ["azure-realtime", "azure-realtime-fast"]) {
+test("managed-only realtime models are never substituted with GPT BYOM rates", () => {
+  for (const id of ["azure-realtime", "azure-realtime-mini", "microsoft-realtime-flash"]) {
     for (const hosting of ["managed", "byom"]) for (const pipeline of ["native", "hybrid", "cascade", "live"]) {
       const supported = hosting === "managed" && pipeline === "native";
       assert.equal(supportsScenario(model(id), hosting, pipeline), supported);

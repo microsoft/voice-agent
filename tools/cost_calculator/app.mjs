@@ -3,6 +3,7 @@ import { DEFAULTS, PROMPTS, MODELS, GPT_LIVE_METER, supportsScenario, getRates, 
 const $ = id => document.getElementById(id);
 const form = $("assumptions");
 const money = value => value === null ? "Needs rate" : `$${value.toFixed(6)}`;
+const tierName = model => model.tier === "Std" ? "Standard" : model.tier;
 const volumeMoney = value => value === null ? "Needs rate" :
   value.toLocaleString("en-US", { style: "currency", currency: "USD" });
 const labels = {
@@ -122,9 +123,9 @@ function rateEditor(model, pipeline, book) {
   if (model.oss && (hosting === "byom" || book.usesGlobalReference)) $("price-note").textContent += " No OSS cached-input meter was found; reused text is conservatively charged at full input price.";
   if (model.managedPipeline) {
     $("price-note").textContent += ` ${model.name} uses native audio input/output billing; no separate Azure STT, HD voice, or GPT Live session charge is added.`;
-    $("price-note").textContent += " Audio token rates remain editable assumptions, not verified Azure Realtime tokenization.";
+    $("price-note").textContent += ` Audio token rates remain editable assumptions, not verified ${model.name} tokenization.`;
   }
-  if (model.tierAssumption) $("price-note").textContent += " Azure Realtime Fast uses the user-specified Voice Live Lite tier reference, not a verified published Fast tariff.";
+  if (model.tierAssumption) $("price-note").textContent += ` ${model.name} uses the user-specified Voice Live ${tierName(model)} tier reference, not a verified published ${model.name} tariff.`;
 }
 
 function renderOverview(a, model, pipeline, result, book) {
@@ -135,7 +136,7 @@ function renderOverview(a, model, pipeline, result, book) {
   $("volume-note").textContent = `${a.calls.toLocaleString("en-US")} calls / ${(a.calls * a.duration / 60).toLocaleString("en-US")} minutes`;
   const badge = $("estimate-badge");
   badge.textContent = result.list === null ? "Missing rates" :
-    model.tierAssumption ? "Lite-tier assumption" :
+    model.tierAssumption ? `${tierName(model)}-tier assumption` :
     book.usesGlobalReference ? "AOAI Global reference" : "List-price estimate";
   badge.className = `badge${result.list === null ? "" : " good"}`;
   $("summary").textContent = result.missing.length ?
@@ -147,7 +148,7 @@ function renderOverview(a, model, pipeline, result, book) {
     `Managed tariff unavailable: showing an AOAI Global model-price + ${vl()} BYO speech reference instead. This does not establish managed model support.` :
     `Economic scenario only. ${$("hosting").value === "managed" ? `${vl()} managed-tier reference: ${model.tier || "unverified"}.` : `Model rates: ${rg()} Global. STT: ${vl()} BYO reference.`} Azure HD: ${vl()}. Confirm model and transport availability.`;
   if (model.managedPipeline) {
-    $("model-note").textContent = `${model.tierAssumption ? "User-specified Lite-tier reference, not a verified published Azure Realtime Fast tariff." : `${vl()} Voice Live Pro tier reference.`} Native audio input/output billing; no separate STT/HD charge. Confirm regional availability and actual audio token rates.`;
+    $("model-note").textContent = `${model.tierAssumption ? `User-specified ${tierName(model)}-tier reference, not a verified published ${model.name} tariff.` : `${vl()} Voice Live Pro tier reference.`} Native audio input/output billing; no separate STT/HD charge. Confirm regional availability and actual audio token rates.`;
   }
 }
 
@@ -195,7 +196,7 @@ function renderComparison(a) {
     const liveMeter = pipeline === "live" ? snapshot.meters.find(m => m.meterName === GPT_LIVE_METER) : null;
     const row = element("tr");
     const title = element("td", model.name);
-    title.append(element("small", `${pipelines[pipeline]} / ${model.tierAssumption ? "USER-SPECIFIED LITE TIER REFERENCE" : usesGlobalReference ? "AOAI GLOBAL REFERENCE (managed tariff unavailable)" : effectiveHosting(pipeline).toUpperCase()}${modelMeter?.armRegionName === snapshot.region ? ` / model: ${rg()} Global reference` : ""}${liveMeter ? ` / voice: ${rg()} Global reference` : ""}`));
+    title.append(element("small", `${pipelines[pipeline]} / ${model.tierAssumption ? `USER-SPECIFIED ${tierName(model).toUpperCase()} TIER REFERENCE` : usesGlobalReference ? "AOAI GLOBAL REFERENCE (managed tariff unavailable)" : effectiveHosting(pipeline).toUpperCase()}${modelMeter?.armRegionName === snapshot.region ? ` / model: ${rg()} Global reference` : ""}${liveMeter ? ` / voice: ${rg()} Global reference` : ""}`));
     row.append(title);
     for (const prompt of PROMPTS) {
       const result = calculate({ ...a, prompt }, pipeline, rates);
@@ -205,7 +206,7 @@ function renderComparison(a) {
       row.append(cell);
       exportedRows.push({
         model: model.id, pipeline, hosting: effectiveHosting(pipeline), region: snapshot.region,
-        pricing_basis: model.tierAssumption ? "user-specified-voice-live-lite-reference" :
+        pricing_basis: model.tierAssumption ? `user-specified-voice-live-${tierName(model).toLowerCase()}-reference` :
           usesGlobalReference ? "aoai-global-model-plus-byo-speech-reference" :
           effectiveHosting(pipeline) === "managed" ? "voice-live-tier-reference" : "byom",
         prompt_tokens: prompt, silence_percent: a.silencePercent, list_per_call: result.list,
