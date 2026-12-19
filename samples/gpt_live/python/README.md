@@ -95,7 +95,7 @@ If you used the older sample, rename `GPT_LIVE_DELEGATION_DEPLOYMENT` in your
 local `.env` to `RESPONSE_DELEGATION_DEPLOYMENT`, and run
 `response_delegation.py` instead of `foundry_gpt_live_openai_sdk.py`.
 
-Both names are required for new agents. Existing agents' saved deployments are
+Both names are required for new self-deployed agents. Existing agents' saved deployments are
 checked instead. The sample does not create deployments. Never commit `.env`.
 
 Run:
@@ -141,6 +141,25 @@ On macOS/Linux, also run from the repository root: use `python3` to create
 `samples/gpt_live/python/.venv` if needed, `samples/gpt_live/python/.venv/bin/python` for
 install/run commands, and `/` path separators. Keep `.env` in `samples/gpt_live/`, not in the
 environment directory; the Python and JavaScript samples read the same file.
+
+## Native MCP with Responses delegation
+
+Keep `AGENT_NAME` blank. Run `python response_delegation.py --mcp --auto-delete` for your own
+deployments, or `python managed_model.py --mcp --auto-delete` for Voice Live's managed models.
+Ask “Search Microsoft Learn for Azure Functions triggers and explain them in simple English.”
+The Delegation pane shows remote tool activity, not the raw tool result. On a managed model the
+local date/time function stays available alongside the MCP server.
+
+The `--mcp` flag adds `LiveMCPToolInputParam` to `delegation.responses.tools`, **not** the root
+agent tools. The Responses backend calls Microsoft Learn directly. The sample skips approval
+only for the explicitly allowed, read-only `microsoft_docs_search` tool. Do not send sensitive
+queries or put credentials in the agent definition. For tools needing review, handle
+`mcp_approval_request` explicitly, return `mcp_approval_response` with `connection.response.item.create`,
+then call `connection.response.create()` after all decisions. This sample stops rather than
+automatically approving an unexpected request.
+
+For authenticated lookups, use [`--foundry-iq` or `--toolbox`](../README.md#foundry-iq-and-toolbox-with-responses-delegation)
+with a project connection or pinned toolbox version. Both model sources support these flags.
 
 ## Greeting and structured inputs
 
