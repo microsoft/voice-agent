@@ -12,7 +12,7 @@ from azure.core.credentials import AzureKeyCredential
 from azure.identity.aio import DefaultAzureCredential
 
 from .recognizer import Transcript, _Signal
-from .recognizer import VoiceLiveSpeechRecogizer as AsyncRecognizer
+from .recognizer import VoiceLiveSpeechRecognizer as AsyncRecognizer
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ class PushAudioInputStream:
             self._closed = True
 
 
-class VoiceLiveSpeechRecogizer:
+class VoiceLiveSpeechRecognizer:
     def __init__(
         self,
         *,

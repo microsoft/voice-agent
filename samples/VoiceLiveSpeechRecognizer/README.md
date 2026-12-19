@@ -1,6 +1,6 @@
-# VoiceLiveSpeechRecogizer
+# VoiceLiveSpeechRecognizer
 
-`VoiceLiveSpeechRecogizer` is a Python and Java sample adapter for apps that use Azure Speech SDK continuous recognition. It sends your audio to Voice Live and delivers interim text and finalized turns through callbacks. Azure Speech supplies the transcript, and `microsoft-decision-1` can hold a turn through a mid-sentence pause instead of treating each pause as the end of the answer. The adapter does not generate assistant responses or synthesize audio.
+`VoiceLiveSpeechRecognizer` is a Python and Java sample adapter for apps that use Azure Speech SDK continuous recognition. It sends your audio to Voice Live and delivers interim text and finalized turns through callbacks. Azure Speech supplies the transcript, and `microsoft-decision-1` can hold a turn through a mid-sentence pause instead of treating each pause as the end of the answer. The adapter does not generate assistant responses or synthesize audio.
 
 This is not a drop-in replacement for `SpeechRecognizer`. It uses a direct Voice Live `v1` session with a cascaded text model and `create_response: false`. `intent=transcription` does not support this turn detector. Use a resource that supports both the selected cascaded model and `microsoft-decision-1`; the adapter validates the session before sending audio. See the [Voice Live overview](https://learn.microsoft.com/azure/ai-services/speech-service/voice-live).
 
@@ -11,9 +11,9 @@ If your app already writes 16 kHz mono signed little-endian PCM16 to a Speech SD
 **Python:** Import the blocking adapter from `speech_sdk`. Change the constructor and bind your existing stream variable to the adapter's input stream. Text-only callbacks, blocking start/stop, and `start_continuous_recognition_async().get()` / `stop_continuous_recognition_async().get()` keep their Speech SDK calling patterns. The adapter uses `DefaultAzureCredential` by default, or accepts an `AzureKeyCredential`.
 
 ```python
-from samples.VoiceLiveSpeechRecogizer.python.speech_sdk import VoiceLiveSpeechRecogizer
+from samples.VoiceLiveSpeechRecognizer.python.speech_sdk import VoiceLiveSpeechRecognizer
 
-with VoiceLiveSpeechRecogizer(endpoint=endpoint, language="en-US") as recognizer:
+with VoiceLiveSpeechRecognizer(endpoint=endpoint, language="en-US") as recognizer:
     push_stream = recognizer.push_stream
     recognizer.recognized.connect(lambda evt: handle_text(evt.result.text))
     recognizer.start_continuous_recognition_async().get()
@@ -26,10 +26,10 @@ with VoiceLiveSpeechRecogizer(endpoint=endpoint, language="en-US") as recognizer
 **Java:** Keep `recognized.addEventListener(...)`, `event.getResult().getText()`, and the start/stop futures. Change the recognizer construction and where the stream variable points. Use inferred lambda parameter types (`var` for the stream); explicitly typed native SDK listeners and streams are different Java types.
 
 ```java
-import com.azure.samples.turndetectionstt.VoiceLiveSpeechRecogizer;
+import com.azure.samples.turndetectionstt.VoiceLiveSpeechRecognizer;
 
 // Inside your capture method; pcmFrames supplies paced byte[] chunks.
-try (var recognizer = new VoiceLiveSpeechRecogizer(
+try (var recognizer = new VoiceLiveSpeechRecognizer(
         URI.create(endpoint), credential, "gpt-4.1", "en-US", 1000)) {
     var pushStream = recognizer.pushStream;
     recognizer.recognized.addEventListener((sender, event) -> handleText(event.getResult().getText()));
@@ -53,14 +53,14 @@ Sign in with `az login` and set `AZURE_VOICELIVE_ENDPOINT` to the Voice Live res
 **Python 3.12+** uses the Azure Voice Live SDK. From the repository root, in an activated virtual environment:
 
 ```text
-python -m pip install -r samples/VoiceLiveSpeechRecogizer/python/requirements.txt
-python -m samples.VoiceLiveSpeechRecogizer.python.sample speech.wav --interim
+python -m pip install -r samples/VoiceLiveSpeechRecognizer/python/requirements.txt
+python -m samples.VoiceLiveSpeechRecognizer.python.sample speech.wav --interim
 ```
 
 **Java 17+** uses the Azure Identity SDK and the JDK WebSocket client. The Java Voice Live SDK 1.1.1 does not select `v1` or expose the raw payloads for the v1-only interim and close events, so the Java adapter uses the same wire contract directly.
 
 ```text
-mvn -f samples/VoiceLiveSpeechRecogizer/java/pom.xml compile exec:java -Dexec.mainClass=com.azure.samples.turndetectionstt.Sample -Dexec.args="speech.wav"
+mvn -f samples/VoiceLiveSpeechRecognizer/java/pom.xml compile exec:java -Dexec.mainClass=com.azure.samples.turndetectionstt.Sample -Dexec.args="speech.wav"
 ```
 
 Both default to `gpt-4.1`, `en-US`, and a 1,000 ms turn-detection hold. Python accepts `--model`, `--language`, `--turn-detection-timeout-ms`, and `--prompt`. Java accepts `wav [model [language [timeout-ms [spoken-prompt]]]]`. To try a split answer, record a synthetic ten-digit number with a natural pause between digit groups, pass `Could you tell me your ten-digit phone number?` as the spoken prompt, and use a 5,000 ms hold.
@@ -85,8 +85,8 @@ Stop attempts a final audio commit and waits for the final service events. A com
 
 ```text
 python -m pip install pytest
-python -m pytest samples/VoiceLiveSpeechRecogizer/python/test_recognizer.py -q
-mvn -f samples/VoiceLiveSpeechRecogizer/java/pom.xml test
+python -m pytest samples/VoiceLiveSpeechRecognizer/python/test_recognizer.py -q
+mvn -f samples/VoiceLiveSpeechRecognizer/java/pom.xml test
 ```
 
-For the opt-in live smoke test, use the same Azure sign-in and endpoint, set `TURN_DETECTION_STT_LIVE_TEST=1`, and set `TURN_DETECTION_STT_LIVE_WAV` to a WAV of someone saying the synthetic area code “four one five” followed by about one second of silence. Run `python -m pytest samples/VoiceLiveSpeechRecogizer/python/test_live.py -q`. Pass the same WAV to the Java sample to exercise the Java transport.
+For the opt-in live smoke test, use the same Azure sign-in and endpoint, set `TURN_DETECTION_STT_LIVE_TEST=1`, and set `TURN_DETECTION_STT_LIVE_WAV` to a WAV of someone saying the synthetic area code “four one five” followed by about one second of silence. Run `python -m pytest samples/VoiceLiveSpeechRecognizer/python/test_live.py -q`. Pass the same WAV to the Java sample to exercise the Java transport.

@@ -108,7 +108,7 @@ def _verify_settings(session: dict[str, Any], *, requested: dict[str, Any]) -> N
         raise RecognitionError("turn_detection_configuration_not_acknowledged")
 
 
-class VoiceLiveSpeechRecogizer:
+class VoiceLiveSpeechRecognizer:
     """Run one recognition session. Create a new instance to start another session.
 
     Parameters
