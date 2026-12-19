@@ -21,7 +21,7 @@ final class TurnDetectionProtocol {
 
     final CompletableFuture<Void> ready = new CompletableFuture<>();
     final CompletableFuture<Void> closed = new CompletableFuture<>();
-    private final VoiceLiveSpeechRecogizer.Listener listener;
+    private final VoiceLiveSpeechRecognizer.Listener listener;
     private final String language;
     private final int turnDetectionTimeoutMs;
     private final Set<String> pending = new HashSet<>();
@@ -31,7 +31,7 @@ final class TurnDetectionProtocol {
 
     private record Prompt(String id, CompletableFuture<Void> acknowledged) { }
 
-    TurnDetectionProtocol(String language, int turnDetectionTimeoutMs, VoiceLiveSpeechRecogizer.Listener listener) {
+    TurnDetectionProtocol(String language, int turnDetectionTimeoutMs, VoiceLiveSpeechRecognizer.Listener listener) {
         this.language = language;
         this.turnDetectionTimeoutMs = turnDetectionTimeoutMs;
         this.listener = listener;
@@ -143,19 +143,19 @@ final class TurnDetectionProtocol {
             case TRANSCRIPTION + "failed" -> {
                 String itemId = event.required("item_id").asText();
                 pending.remove(itemId);
-                listener.onRecognitionFailed(new VoiceLiveSpeechRecogizer.RecognitionException(
+                listener.onRecognitionFailed(new VoiceLiveSpeechRecognizer.RecognitionException(
                     event.path("error").path("code").asText("transcription_failed"), itemId));
             }
             default -> { /* Other events don't affect recognition. */ }
         }
     }
 
-    private static VoiceLiveSpeechRecogizer.Transcript transcript(JsonNode event, String field) {
-        return new VoiceLiveSpeechRecogizer.Transcript(event.required("item_id").asText(),
+    private static VoiceLiveSpeechRecognizer.Transcript transcript(JsonNode event, String field) {
+        return new VoiceLiveSpeechRecognizer.Transcript(event.required("item_id").asText(),
             event.required(field).asText());
     }
 
-    private static VoiceLiveSpeechRecogizer.RecognitionException failure(String code) {
-        return new VoiceLiveSpeechRecogizer.RecognitionException(code, null);
+    private static VoiceLiveSpeechRecognizer.RecognitionException failure(String code) {
+        return new VoiceLiveSpeechRecognizer.RecognitionException(code, null);
     }
 }

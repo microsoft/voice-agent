@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
 /** One Speech SDK-style recognition session over a direct Voice Live v1 WebSocket. */
-public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
+public final class VoiceLiveSpeechRecognizer implements AutoCloseable {
     private static final Duration OPERATION_TIMEOUT = Duration.ofSeconds(30); // Bounds setup, writes, and drain.
     private static final int PCM_SAMPLE_BYTES = 2; // Bytes per signed PCM16 mono sample.
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -39,19 +39,19 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
     }
 
     public final class Event<T> {
-        private final CopyOnWriteArrayList<BiConsumer<VoiceLiveSpeechRecogizer, T>> handlers =
+        private final CopyOnWriteArrayList<BiConsumer<VoiceLiveSpeechRecognizer, T>> handlers =
             new CopyOnWriteArrayList<>();
 
-        public void addEventListener(BiConsumer<VoiceLiveSpeechRecogizer, T> handler) {
+        public void addEventListener(BiConsumer<VoiceLiveSpeechRecognizer, T> handler) {
             handlers.add(Objects.requireNonNull(handler));
         }
 
-        public void removeEventListener(BiConsumer<VoiceLiveSpeechRecogizer, T> handler) {
+        public void removeEventListener(BiConsumer<VoiceLiveSpeechRecognizer, T> handler) {
             handlers.remove(handler);
         }
 
         private void emit(T args) {
-            handlers.forEach(handler -> handler.accept(VoiceLiveSpeechRecogizer.this, args));
+            handlers.forEach(handler -> handler.accept(VoiceLiveSpeechRecognizer.this, args));
         }
     }
 
@@ -67,7 +67,7 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
             if (inputClosed) {
                 throw new IllegalStateException("Audio input stream is closed.");
             }
-            VoiceLiveSpeechRecogizer.this.write(pcm);
+            VoiceLiveSpeechRecognizer.this.write(pcm);
         }
 
         @Override
@@ -114,7 +114,7 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
     private final Object lifecycleLock = new Object();
     private CompletableFuture<Void> asyncStart;
 
-    public VoiceLiveSpeechRecogizer(URI endpoint, TokenCredential credential, String model, String language,
+    public VoiceLiveSpeechRecognizer(URI endpoint, TokenCredential credential, String model, String language,
         int turnDetectionTimeoutMs) {
         if (model.isBlank() || language.isBlank() || turnDetectionTimeoutMs <= 0) {
             throw new IllegalArgumentException(
@@ -127,7 +127,7 @@ public final class VoiceLiveSpeechRecogizer implements AutoCloseable {
     }
 
     /** Creates a recognizer for a cascaded model and a single explicit recognition language. */
-    public VoiceLiveSpeechRecogizer(URI endpoint, TokenCredential credential, String model, String language,
+    public VoiceLiveSpeechRecognizer(URI endpoint, TokenCredential credential, String model, String language,
         int turnDetectionTimeoutMs, Listener listener) {
         this(endpoint, credential, model, language, turnDetectionTimeoutMs);
         recognizing.addEventListener((source, e) -> listener.onRecognizing(e.getResult()));

@@ -34,7 +34,7 @@ public final class Sample {
         TRANSCRIPTS.setUseParentHandlers(false); // Transcript output is separate from diagnostic logs.
         TRANSCRIPTS.addHandler(new ConsoleHandler());
         try (var audio = AudioSystem.getAudioInputStream(Path.of(args[0]).toFile());
-            var recognizer = new VoiceLiveSpeechRecogizer(URI.create(endpoint),
+            var recognizer = new VoiceLiveSpeechRecognizer(URI.create(endpoint),
                 new DefaultAzureCredentialBuilder().build(), model, language, timeoutMs)) {
             verifyAudio(audio.getFormat());
             recognizer.recognized.addEventListener((sender, event) ->
@@ -52,7 +52,7 @@ public final class Sample {
         }
     }
 
-    private static void stream(AudioInputStream audio, VoiceLiveSpeechRecogizer.PushAudioInputStream pushStream)
+    private static void stream(AudioInputStream audio, VoiceLiveSpeechRecognizer.PushAudioInputStream pushStream)
         throws Exception {
         int bytesPerSecond = TurnDetectionProtocol.PCM_RATE * audio.getFormat().getFrameSize();
         int chunkBytes = bytesPerSecond * CHUNK_MS / 1000;

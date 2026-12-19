@@ -21,7 +21,7 @@ class TestLiveTurnDetectionSTT:
             [
                 sys.executable,
                 "-m",
-                "samples.VoiceLiveSpeechRecogizer.python.sample",
+                "samples.VoiceLiveSpeechRecognizer.python.sample",
                 os.environ["TURN_DETECTION_STT_LIVE_WAV"],
                 "--prompt",
                 "What is your area code?",

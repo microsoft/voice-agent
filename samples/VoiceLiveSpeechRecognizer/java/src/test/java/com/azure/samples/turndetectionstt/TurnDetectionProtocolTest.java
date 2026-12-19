@@ -19,7 +19,7 @@ class TurnDetectionProtocolTest {
 
     @Test
     void speechSdkEventHandlersReceiveTextAndSender() {
-        try (var recognizer = new VoiceLiveSpeechRecogizer(URI.create("https://sample.example"),
+        try (var recognizer = new VoiceLiveSpeechRecognizer(URI.create("https://sample.example"),
                 request -> Mono.error(new IllegalStateException("test credential refused")), "gpt-4.1", "en-US", 1000)) {
             var texts = new ArrayList<String>();
             recognizer.recognizing.addEventListener((sender, e) -> texts.add(e.getResult().getText()));
@@ -47,14 +47,14 @@ class TurnDetectionProtocolTest {
     void publishesOnlyTheFinalJoinedTranscript() {
         var partials = new ArrayList<String>();
         var finals = new ArrayList<String>();
-        var protocol = new TurnDetectionProtocol("en-US", 1000, new VoiceLiveSpeechRecogizer.Listener() {
+        var protocol = new TurnDetectionProtocol("en-US", 1000, new VoiceLiveSpeechRecognizer.Listener() {
             @Override
-            public void onRecognizing(VoiceLiveSpeechRecogizer.Transcript result) {
+            public void onRecognizing(VoiceLiveSpeechRecognizer.Transcript result) {
                 partials.add(result.text());
             }
 
             @Override
-            public void onRecognized(VoiceLiveSpeechRecogizer.Transcript result) {
+            public void onRecognized(VoiceLiveSpeechRecognizer.Transcript result) {
                 finals.add(result.text());
             }
         });
@@ -79,7 +79,7 @@ class TurnDetectionProtocolTest {
         var update = protocol.update();
         update.withObject("/session/audio/input/turn_detection").remove("end_of_utterance_detection");
         update.put("type", "session.updated");
-        assertThrows(VoiceLiveSpeechRecogizer.RecognitionException.class, () -> protocol.observe(update));
+        assertThrows(VoiceLiveSpeechRecognizer.RecognitionException.class, () -> protocol.observe(update));
     }
 
     @ParameterizedTest
@@ -93,7 +93,7 @@ class TurnDetectionProtocolTest {
         protocol.observe(empty);
         protocol.observe(TurnDetectionProtocol.event("input_audio_buffer." + boundary).put("item_id", "last"));
         var closed = TurnDetectionProtocol.event("session.closed").put("reason", "close_requested");
-        assertThrows(VoiceLiveSpeechRecogizer.RecognitionException.class, () -> protocol.observe(closed));
+        assertThrows(VoiceLiveSpeechRecognizer.RecognitionException.class, () -> protocol.observe(closed));
         protocol.observe(TurnDetectionProtocol.event(TRANSCRIPTION + "completed")
             .put("item_id", "last").put("transcript", "Last turn."));
         protocol.observe(closed);
@@ -103,12 +103,12 @@ class TurnDetectionProtocolTest {
     @Test
     void usesV1AndRejectsUnexpectedResponses() {
         var protocol = new TurnDetectionProtocol("en-US", 1000, result -> { });
-        assertThrows(VoiceLiveSpeechRecogizer.RecognitionException.class,
+        assertThrows(VoiceLiveSpeechRecognizer.RecognitionException.class,
             () -> protocol.observe(TurnDetectionProtocol.event("response.created")));
         assertEquals("wss://sample.example/voice-live/realtime?api-version=v1&model=gpt-4.1",
-            VoiceLiveSpeechRecogizer.websocketUri(URI.create("https://sample.example/"), "gpt-4.1").toString());
+            VoiceLiveSpeechRecognizer.websocketUri(URI.create("https://sample.example/"), "gpt-4.1").toString());
         assertThrows(IllegalArgumentException.class,
-            () -> VoiceLiveSpeechRecogizer.websocketUri(URI.create("http://sample.example"), "gpt-4.1"));
+            () -> VoiceLiveSpeechRecognizer.websocketUri(URI.create("http://sample.example"), "gpt-4.1"));
     }
 
     private static void acknowledge(TurnDetectionProtocol protocol) {
