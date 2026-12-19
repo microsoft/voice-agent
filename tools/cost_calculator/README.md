@@ -101,16 +101,20 @@ The GPT Live meter is hourly and is divided by 60 for USD-per-minute pricing.
   direct OpenAI model API prices. GPT Realtime 2.1 uses the Pro text-output-2
   meter; `gpt-realtime` uses the original output meter.
 - **Azure Realtime** uses the documented Voice Live **Pro** tier.
-  **Azure Realtime Fast** uses a **user-specified Lite-tier reference**,
-  not a verified published Fast tariff. Both use **native speech-to-speech
+  **Azure Realtime Mini** replaces Azure Realtime Fast and uses a
+  **user-specified Standard-tier reference**. **Microsoft Realtime Flash**
+  uses a **user-specified Lite-tier reference**. These two mappings are not
+  verified published model tariffs. All three use **native speech-to-speech
   billing**: tier-specific text and native audio input/output meters, including
-  replayed audio history, with no separate STT or Azure HD charge. Both use the
-  existing Central India tier meters and appear in managed native
+  replayed audio history, with no separate STT or Azure HD charge. They use the
+  selected region's existing tier meters (Central India references for South
+  India) and appear in managed native
   speech-to-speech selection, comparison, and CSV export.
-  Neither adds a GPT Live session charge; no BYOM or alternate-pipeline prices are
-  inferred from GPT models. Fast's assumption is labeled in the UI and CSV.
+  None adds a GPT Live session charge; no BYOM or alternate-pipeline prices are
+  inferred from GPT models. Mini's and Flash's tier assumptions are labeled in
+  the UI and CSV.
   The editable audio tokens/second remain planning assumptions, not verified
-  Azure Realtime-family tokenization. No price-snapshot refresh is required
+  model-specific tokenization. No price-snapshot refresh is required
   for these existing tier meters.
 - When no managed tier is published, use the exact model's **AOAI Global
   inference prices + Central India BYO speech** as an economic reference.
