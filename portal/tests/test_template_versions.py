@@ -233,6 +233,7 @@ class TemplateVersionCatalogTests(TemplateVersionFixture, unittest.TestCase):
             model = {
                 "finance-example-cascade-luna": "gpt-4.1-mini",
                 "finance-example-realtime": "gpt-realtime-regional",
+                "frontdesk-receptionist-example": "gpt-realtime-2.1",
                 "customer-support-example": "gpt-realtime-2.1",
                 "appointment-setter-example": "gpt-realtime-2.1",
                 "receptionist-messaging-example": "gpt-realtime-2.1",

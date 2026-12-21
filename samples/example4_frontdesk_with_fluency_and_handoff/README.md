@@ -57,9 +57,9 @@ inventory, not that a Zendesk backend is configured. The current service can
 return `zendesk_unavailable`; the Agent must disclose that result and offer
 Support or a message, never invent an article.
 
-## Preserved runtime settings
+## Runtime settings
 
-- Managed `gpt-realtime`, Whisper transcription, and Ava Dragon HD voice.
+- Managed `gpt-realtime-2.1`, Whisper transcription, and Ava Dragon HD voice.
 - Example 1's semantic VAD with 600 ms silence (`profile: normal`, Smart Turn
   end-of-utterance detection off), noise suppression, and automatic truncation.
 - No server echo cancellation, preserving the front-desk self-interruption
@@ -78,11 +78,10 @@ data. Saving a message does not guarantee delivery or a callback.
 ## Source and verification
 
 This is a portable snapshot of the fluency-improved Front Desk definition.
-Shared and stage instructions,
-greeting, audio configuration, node IDs, edge IDs, and tool scopes are
-preserved; only the sample name, managed hosting, storage policy, optional
-call identity, disabled interim response, and deployment-owned MCP binding
-are adapted.
+The greeting, audio configuration, node IDs, edge IDs, and tool scopes are
+preserved. The prompts route how-to and policy questions to Help Center
+search, distinguish missing articles from search failures, and present one
+spoken step at a time.
 
 From the repository root:
 
@@ -102,5 +101,5 @@ neither owns a second copy of the business definition.
 
 ## Template versions
 
-The root [`agent.json`](agent.json) is the only version, using `gpt-realtime`
+The root [`agent.json`](agent.json) is the only version, using `gpt-realtime-2.1`
 and 600 ms Semantic VAD. Earlier versions were removed on 2026-10-21 and remain in Git history.
