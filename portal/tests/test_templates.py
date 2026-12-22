@@ -566,7 +566,7 @@ class TemplateCatalogTests(unittest.TestCase):
         self.assertEqual(detail["mcp"]["source_reference"], "Hosted Front Desk MCP")
         definition = document["definition"]
         self.assertEqual(definition["model_type"], "managed")
-        self.assertEqual(definition["model"], "gpt-realtime")
+        self.assertEqual(definition["model"], "gpt-realtime-2.1")
         self.assertFalse(definition["store"])
         self.assertNotIn("structured_inputs", definition)
         self.assertNotIn("interim_response", definition)
@@ -593,7 +593,7 @@ class TemplateCatalogTests(unittest.TestCase):
         base, entrypoint = graph["instructions"].split(separator)
         self.assertEqual(
             hashlib.sha256(base.encode()).hexdigest(),
-            "aa20603cb187c5abf6427405e088bcb8d095925388e18cc0354d41a57683ae17",
+            "9cc1ea6f8ab7d35f68ad462dfb5ade2a436da6f4e362714f67f4ddb4df9a92bc",
         )
         self.assertIn("Handoff immediately to identify_intent without speaking.", entrypoint)
         expected_tools = {
