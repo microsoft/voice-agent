@@ -272,6 +272,18 @@ do not generate Agent replies:
 
 ## Checks and optional tests
 
+The relay requires `ws` 8.23.2 or later, including the fix for
+[GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+Keep its default limit of 60 pending automatic Pong responses enabled for both
+browser-facing and upstream sockets. The 128 KB message limit alone does not
+bound control-frame response buffering. `tests/websocket.test.ts` checks normal
+heartbeats, completed-write recovery, and termination at the pending-response
+limit using loopback sockets and mocked write completions, without a flood or
+live-service calls.
+The lockfile resolves `ws` through Microsoft's anonymously accessible `npm-public`
+feed, as the repository's other patched `ws` samples do; this release was not
+available from npmjs when the lockfile was refreshed.
+
 From the sample root:
 
 ```bash

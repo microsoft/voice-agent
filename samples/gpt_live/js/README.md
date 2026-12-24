@@ -22,6 +22,11 @@ does not use the OpenAI SDK.
 Azure Identity is pinned to `4.14.1`, which requires patched MSAL Node `7.1.0`
 or later for [GHSA-xcx6-jx8p-x3h5](https://github.com/AzureAD/microsoft-authentication-library-for-js/security/advisories/GHSA-xcx6-jx8p-x3h5).
 This sample uses Azure CLI authentication rather than the affected authorization-code flow.
+The direct `ws` development dependency is pinned to `8.23.2`, including the fix for
+[GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+It supplies the offline test WebSocket server, and the SDK's transitive `ws`
+dependency resolves to the same patched version. The page's Live transport uses
+the browser's native WebSocket, not this dependency.
 
 ## Files
 
@@ -53,7 +58,7 @@ npm start
 ```
 
 `npm ci` installs `@azure/ai-projects` from the public npm registry. The patched
-Azure Identity and MSAL packages resolve through
+Azure Identity, MSAL, and `ws` packages resolve through
 Microsoft's anonymously accessible `npm-public` feed because these versions are
 not yet available on npmjs. Other packages retain their public npm registry URLs;
 npm uses your configured registry for those URLs when you have one.
