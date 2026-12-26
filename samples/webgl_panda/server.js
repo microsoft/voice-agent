@@ -38,10 +38,24 @@ async function agentToken() {
   return stdout.trim();
 }
 
-// Only expose the browser entry points and the Three.js modules imported by the loader.
+// Only expose the browser entry points, the Three.js modules imported by the loader and the ONNX runtime.
 const files = new Map(
-  ['index.html', 'app.js', 'motion.js', 'mic.js', 'miso.glb', 'style.css'].map((name) => ['/' + name, name]),
+  [
+    'index.html',
+    'app.js',
+    'motion.js',
+    'mic.js',
+    'lipsync.js',
+    'lipsync_net.onnx',
+    'compare.html',
+    'compare.js',
+    'miso.glb',
+    'style.css',
+  ].map((name) => ['/' + name, name]),
 );
+for (const file of ['ort.wasm.bundle.min.mjs', 'ort-wasm-simd-threaded.wasm']) {
+  files.set('/ort/' + file, 'node_modules/onnxruntime-web/dist/' + file);
+}
 for (const file of [
   'build/three.module.js',
   'build/three.core.js',
@@ -53,6 +67,9 @@ for (const file of [
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.wasm': 'application/wasm',
+  '.onnx': 'application/octet-stream',
   '.css': 'text/css',
   '.glb': 'model/gltf-binary',
 };
@@ -65,7 +82,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': mime[extname(file)],
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': `default-src 'self'; script-src 'self' 'nonce-miso'; connect-src 'self' ws://${host}; frame-ancestors 'none'`,
+      'Content-Security-Policy': `default-src 'self'; script-src 'self' 'nonce-miso' 'wasm-unsafe-eval'; connect-src 'self' ws://${host}; frame-ancestors 'none'`,
     });
     res.end(bytes);
   } catch (error) {
