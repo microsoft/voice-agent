@@ -9,7 +9,7 @@ const cues = [
   ['Curious', /curious|why|how come|好奇|为什么|[?？]/i],
 ];
 
-export async function garden(canvas, playback) {
+export async function garden(canvas, playback, closeUp = false) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new T.Scene();
@@ -28,7 +28,15 @@ export async function garden(canvas, playback) {
   model.traverse((obj) => {
     nodes[obj.name] = obj;
   });
-  const { Head, Torso, Lip, Sprout } = nodes;
+  const { Head, Torso, Lip, Sprout, Tongue } = nodes;
+  const teeth = new T.Mesh(
+    new T.SphereGeometry(1, 24, 12),
+    new T.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.4 }),
+  );
+  teeth.scale.set(0.13, 0.034, 0.02);
+  teeth.position.set(0, 0.012, 0.055);
+  teeth.visible = false;
+  Lip.add(teeth);
   // Round out the lower face on a single surface so the cheeks don't intersect it.
   nodes.Cheeks.visible = false;
   const face = nodes.Face.geometry;
@@ -57,8 +65,9 @@ export async function garden(canvas, playback) {
       h = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.position.set(0, 2.58, Math.max(8.6, 6.6 / camera.aspect));
-    camera.lookAt(0, 1.56, 0);
+    if (closeUp) camera.position.set(0, 2.1, Math.max(5.2, 4.6 / camera.aspect));
+    else camera.position.set(0, 2.58, Math.max(8.6, 6.6 / camera.aspect));
+    camera.lookAt(0, closeUp ? 2.02 : 1.56, 0);
     camera.updateProjectionMatrix();
   }).observe(canvas);
   let name = '',
@@ -117,8 +126,13 @@ export async function garden(canvas, playback) {
       brow.rotation.z = -sign * (0.16 + soft * 0.36 - joy * 0.28);
     }
     const open = pose?.open ?? joy * 0.7;
-    Lip.scale.y += (0.055 + open * 1.28 - Lip.scale.y) * 0.48;
-    Lip.scale.x = 1 - 0.22 * open;
+    const mouth = pose?.mouth;
+    // Closed lips are short: easing into them would lose them.
+    const follow = mouth?.closing ? 1 : 0.48;
+    Lip.scale.y += ((mouth?.height ?? 0.055 + open * 1.28) - Lip.scale.y) * follow;
+    Lip.scale.x = mouth ? Lip.scale.x + (mouth.width - Lip.scale.x) * follow : 1 - 0.22 * open;
+    Tongue.visible = !mouth || mouth.tongue > 0.25;
+    teeth.visible = mouth?.teeth > 0.45;
     renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(animate);

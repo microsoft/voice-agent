@@ -1,5 +1,6 @@
 import { garden } from './motion.js';
 import { AudioTurn } from './mic.js';
+import { LipSync } from './lipsync.js';
 
 const $ = (selector) => document.querySelector(selector);
 const state = (text) => {
@@ -8,6 +9,8 @@ const state = (text) => {
 let audio,
   socket,
   avatar,
+  lips,
+  lipSync = true,
   reply,
   responding = false,
   ignored;
@@ -75,7 +78,7 @@ async function connect() {
   if (socket?.readyState === 1) return;
   state('Connecting…');
   end.disabled = false;
-  audio = new AudioTurn();
+  audio = new AudioTurn(lips);
   const current = (socket = new WebSocket(
     `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/talk`,
   ));
@@ -135,8 +138,16 @@ talk.disabled = send.disabled = true;
 try {
   avatar = await garden($('canvas'), () => {
     if (!responding && audio && !audio.sources.size && send.disabled && !talk.disabled) readyState();
-    return audio?.pose();
+    const pose = audio?.pose();
+    return pose && !lipSync ? { open: pose.open } : pose;
   });
+  try {
+    lips = await LipSync.load();
+    $('#mouth').disabled = false;
+  } catch (error) {
+    console.error('The mouth follows loudness:', error);
+    $('#mouth').textContent = 'Mouth: loudness';
+  }
   state('Ready · mic off');
   talk.disabled = send.disabled = false;
 } catch (error) {
@@ -145,6 +156,10 @@ try {
 }
 $('#gestures').onclick = (e) => {
   if (e.target.matches('button')) avatar?.trigger(e.target.textContent);
+};
+$('#mouth').onclick = (e) => {
+  lipSync = !lipSync;
+  e.target.textContent = `Mouth: ${lipSync ? 'LipSyncNet' : 'loudness'}`;
 };
 end.onclick = () => disconnect('Ready · mic off');
 talk.onclick = () => {

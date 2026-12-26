@@ -7,9 +7,11 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "check:browser": "node browser-check.js"
+    "check:browser": "node browser-check.js",
+    "check:lip-sync": "node lip-sync-check.js"
   },
   "dependencies": {
+    "onnxruntime-web": "1.31.1",
     "three": "0.180.0",
     "ws": "8.23.2"
   },

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Miso · Mouth comparison</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap" nonce="miso">
+    { "imports": { "three": "/three/build/three.module.js" } }
+  </script>
+  <script type="module" src="compare.js"></script>
+  <main id="compare">
+    <section>
+      <header><b>LOUDNESS</b></header>
+      <canvas aria-label="Miso, mouth following loudness"></canvas>
+    </section>
+    <section>
+      <header><b>LIPSYNCNET</b></header>
+      <canvas aria-label="Miso, mouth following the sounds"></canvas>
+    </section>
+    <footer>
+      <input type="file" accept="audio/*" aria-label="Speech to play" disabled />
+      <button id="play" disabled>Play</button><button id="record" disabled>Play and record</button>
+      <span id="state" role="status">Loading…</span>
+    </footer>
+  </main>
+</html>
