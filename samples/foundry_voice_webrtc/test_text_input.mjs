@@ -242,7 +242,14 @@ for (const transport of ['websocket', 'webrtc']) {
     assert.equal(ui.element('call-cost-total').textContent, total);
   });
 
-  test(`${transport}: a disconnect before close acknowledgment reports that finalization is unconfirmed`, async () => {
+  for (const {done, code, wasClean, live = false, confirmed = false} of [
+    {done:true, code:1000, wasClean:true, confirmed:true},
+    {done:false, code:1000, wasClean:true},
+    {done:true, code:1006, wasClean:false},
+    {done:true, code:1011, wasClean:true},
+    {done:true, code:1000, wasClean:false},
+    {done:true, code:1000, wasClean:true, live:true},
+  ]) test(`${transport}: close after done=${done}, code=${code}, clean=${wasClean}, live=${live}`, async () => {
     let socket;
     class Socket {
       static OPEN = 1;
@@ -251,13 +258,20 @@ for (const transport of ['websocket', 'webrtc']) {
       close() {}
     }
     const ui = await setup(transport, {WebSocket:Socket, location:{protocol:'https:',host:'example.test'}});
+    ui.session.live = live;
     ui.openSocket(ui.session);
     ui.session.configured = true;
     ui.markReady(ui.session);
     await ui.element('stop').onclick();
-    socket.onclose();
-    assert.match(ui.element('error').textContent, /without confirming the session was finalized/);
-    assert.equal(ui.element('call-cost-total').textContent, 'Unavailable');
+    if (done) socket.onmessage({data:JSON.stringify({type:'session.done', estimated_cost:sessionCost})});
+    await socket.onclose({code, wasClean});
+    if (confirmed) {
+      assert.equal(ui.element('error').hidden, true);
+      assert.equal(ui.element('status').textContent, 'Conversation ended');
+    } else {
+      assert.match(ui.element('error').textContent, live ? /GPT Live disconnected/ : /without confirming the session was finalized/);
+    }
+    assert.equal(ui.element('call-cost-total').textContent, done ? '$0.006344 USD' : 'Unavailable');
   });
 }
 

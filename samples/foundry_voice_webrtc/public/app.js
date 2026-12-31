@@ -523,8 +523,11 @@ function openSocket(session, onOpen) {
   let queue = Promise.resolve();
   ws.onmessage = e => { queue = queue.then(() => handleEvent(session, JSON.parse(e.data))).catch(error => fail(session,error)); };
   ws.onerror = () => fail(session,new Error('Local WebSocket connection failed. Check that the sample server is running.'));
-  ws.onclose = () => {
+  ws.onclose = async event => {
+    await queue;
     if (call !== session) return;
+    if (!session.live && session.closing && session.done && event.wasClean && event.code === 1000)
+      return stop('Conversation ended', 'The Agent API confirmed the session ended.');
     stop('Session closed', 'The service ended the session. You can start a new one.');
     if (session.live && !session.closed) showError('GPT Live disconnected without confirming final session usage.');
     else if (session.closing && !session.closed)
@@ -573,6 +576,7 @@ async function handleEvent(session, event) {
     }
   }
   if (type === 'session.done' || type === 'session.closed') {
+    if (type === 'session.done') session.done = true;
     if (event.estimated_cost !== undefined) session.returnedCost = event.estimated_cost;
     session.endedAt ??= Date.now();
     if (type === 'session.closed') {
