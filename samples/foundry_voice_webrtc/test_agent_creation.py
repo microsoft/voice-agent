@@ -352,7 +352,7 @@ class CreationTests(unittest.IsolatedAsyncioTestCase):
         metadata = client.writes[0][1]["json"]["metadata"]
         self.assertEqual(metadata["sample"], "foundry_voice_webrtc")
         self.assertIn(TURN_DETECTION_BEFORE_SETTINGS, metadata)
-        self.assertEqual(definition["audio"]["output"]["voice"], "en-US-Tyler:DragonHDLatestNeural")
+        self.assertEqual(definition["audio"]["output"]["voice"], "en-US-Tyler:DragonHDV3Neural")
         self.assertEqual(definition["audio"]["input"]["noise_reduction"]["type"],
                          "azure_deep_noise_suppression_headset")
         self.assertEqual(definition["tools"], [self.weather.return_value])

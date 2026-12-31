@@ -1224,7 +1224,7 @@ test('Recording notice is visible before the conversation controls', async () =>
   assert.match(html, /id="agent-version"/);
   assert.match(html, /<option value="gpt-5.4">gpt-5.4<\/option>/);
   assert.doesNotMatch(html, /<option value="gpt-4.1">/);
-  assert.match(html, /value="en-IN-Diya:DragonHDLatestNeural"/);
+  assert.match(html, /value="en-IN-Diya:DragonHDV3Neural"/);
   assert.match(html, /value="zh-CN-Xiaoqi:DragonHDFlashLatestNeural"/);
   assert.match(html, /value="zh-CN-Xiaoke:DragonHDFlashLatestNeural"/);
 });

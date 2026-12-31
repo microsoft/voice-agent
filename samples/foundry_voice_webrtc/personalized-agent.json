@@ -30,7 +30,7 @@
     },
     "output": {
       "format": {"type": "audio/pcm", "rate": 24000},
-      "voice": "en-US-Tyler:DragonHDLatestNeural",
+      "voice": "en-US-Tyler:DragonHDV3Neural",
       "voice_type": "azure-standard"
     }
   },
