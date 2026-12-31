@@ -5,7 +5,7 @@ import unittest
 
 import aiohttp
 
-from server import SessionConfiguration, forward_browser, forward_upstream, validate_client_frame
+from server import SessionConfiguration, SessionConfigurationError, forward_browser, forward_upstream, validate_client_frame
 
 
 def text_frame(text="Hello", **fields):
@@ -96,6 +96,13 @@ class TextInputTests(unittest.TestCase):
 
 
 class TextRelayTests(unittest.IsolatedAsyncioTestCase):
+    async def test_abnormal_upstream_close_after_done_is_not_masked_by_bridge(self):
+        from unittest.mock import AsyncMock
+        upstream = AsyncMock(close_code=1006)
+        upstream.__aiter__.return_value = [aiohttp.WSMessage(aiohttp.WSMsgType.TEXT, '{"type":"session.done"}', "")]
+        with self.assertRaisesRegex(SessionConfigurationError, "disconnected abnormally"):
+            await forward_upstream(upstream, AsyncMock(), "webrtc", SessionConfiguration(ready=True))
+
     async def test_terminal_costs_are_forwarded_before_releasing_close_waiter(self):
         from unittest.mock import AsyncMock
         for transport in ("websocket", "webrtc"):

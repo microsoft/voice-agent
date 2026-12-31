@@ -1402,6 +1402,7 @@ async def forward_browser(browser, upstream, transport, configuration):
 
 async def forward_upstream(upstream, browser, transport, configuration, on_conversation=None, greeting=None):
     announced = False
+    session_done = False
     try:
         async with asyncio.timeout(30) as deadline:
             async for message in upstream:
@@ -1420,9 +1421,14 @@ async def forward_upstream(upstream, browser, transport, configuration, on_conve
                             await upstream.send_json({"type": "response.create", "response": {
                                 "instructions": "Open the demo with this greeting, without adding a name: " + greeting}})
                         await browser.send_json({"type": "bridge.ready"})
+                    if frame.get("type") == "session.done":
+                        session_done = True
                     if frame.get("type") == "session.closed":
                         configuration.closed.set()
                         return
+            # The bridge normally closes the browser socket with 1000, even on upstream failure.
+            if session_done and upstream.close_code != aiohttp.WSCloseCode.OK:
+                raise SessionConfigurationError("The Agent API disconnected abnormally after session.done. Final usage is unconfirmed.")
     except TimeoutError:
         raise SessionConfigurationError("Timed out waiting for Azure to acknowledge retained-history session configuration.") from None
 

@@ -335,7 +335,9 @@ It is not the customer's negotiated or invoiced amount.
 The backend opts realtime Agent connections into
 `features=include_estimated_cost:true`. **End call** mutes microphone input and
 requests `session.close`, keeping the signaling connection alive for final
-`session.done` / `session.closed` events. Repeated cumulative cost snapshots are
+`session.done` / `session.closed` events. Realtime agents can also finish with
+`session.done` followed by a normal socket close (1000). GPT Live still requires
+`session.closed`. Repeated cumulative cost snapshots are
 replacements, never added together or added to response-level costs. The last
 result remains visible until another call connects. Average cost/minute uses the
 time from connection readiness to the end request (or first terminal event),
