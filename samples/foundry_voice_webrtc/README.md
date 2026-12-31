@@ -282,7 +282,7 @@ continue to report the saved configuration until publication succeeds.
 GPT Realtime 2.1 mini uses the same Azure Speech HD voice selector and independent
 transcription choices as GPT Realtime 2.1.
 `azure-realtime` uses native voice `ava` by default. Switching from native output
-to a GPT model or Microsoft Realtime Flash selects `en-US-Tyler:DragonHDLatestNeural`.
+to a GPT model or Microsoft Realtime Flash selects `en-US-Tyler:DragonHDV3Neural`.
 Flash uses the Azure Speech HD voice selector, not the `azure-realtime` native
 voice selector. Other supported HD settings are preserved. Model and voice
 availability depend on the project; adding Flash to the selector does not deploy
@@ -844,7 +844,8 @@ there is no silent fallback to a greeting without context.
 ### Output voice
 
 For GPT realtime and Microsoft Realtime Flash Agents, the voice list displays
-full service IDs, with `en-US-Tyler:DragonHDLatestNeural` selected by default.
+full service IDs, with `en-US-Tyler:DragonHDV3Neural` selected by default.
+HD V3 voices are in preview. If unavailable in your region, choose Brian or Emma.
 Choose an HD or MAI Flash voice before connecting, or choose **Saved Agent
 voice** to preserve the stored setting. The backend
 allowlists these choices and sends an `x-ms-voice-session-override` containing
@@ -857,13 +858,14 @@ MAI Realtime also rejects per-call overrides and uses its native voice.
 
 The configured HD voices are:
 
-- `en-US-Tessa:DragonHDLatestNeural`
-- `en-US-Tyler:DragonHDLatestNeural`
-- `en-US-Paige:DragonHDLatestNeural`
-- `en-US-Colin:DragonHDLatestNeural`
+- `en-US-Tessa:DragonHDV3Neural`
+- `en-US-Tyler:DragonHDV3Neural`
+- `en-US-Paige:DragonHDV3Neural`
+- `en-US-Colin:DragonHDV3Neural`
+- `en-US-Blushzephyr:DragonHDOmniV2Neural`
 - `en-US-Brian:DragonHDLatestNeural`
 - `en-US-Emma:DragonHDLatestNeural`
-- `en-IN-Diya:DragonHDLatestNeural`
+- `en-IN-Diya:DragonHDV3Neural`
 - `zh-CN-Xiaoqi:DragonHDFlashLatestNeural`
 - `zh-CN-Xiaoke:DragonHDFlashLatestNeural`
 

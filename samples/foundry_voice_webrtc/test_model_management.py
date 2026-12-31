@@ -258,7 +258,7 @@ class ModelTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(native["audio"]["output"]["voice_type"], "azure-realtime-native")
         self.assertEqual(native["audio"]["output"]["voice"], "ava")
         restored = model_definition(native, "gpt-5.4")
-        self.assertEqual(restored["audio"]["output"]["voice"], "en-US-Tyler:DragonHDLatestNeural")
+        self.assertEqual(restored["audio"]["output"]["voice"], "en-US-Tyler:DragonHDV3Neural")
         self.assertEqual(restored["audio"]["input"]["transcription"]["model"], DEFAULT_TRANSCRIPTION_MODEL)
         for model in MODELS:
             result = model_definition(original, model)
@@ -324,7 +324,7 @@ class ModelTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(changed["model_type"], "managed")
                 self.assertEqual(changed["audio"]["output"], original["audio"]["output"])
                 restored = model_definition(native, model)
-                self.assertEqual(restored["audio"]["output"]["voice"], "en-US-Tyler:DragonHDLatestNeural")
+                self.assertEqual(restored["audio"]["output"]["voice"], "en-US-Tyler:DragonHDV3Neural")
                 self.assertEqual(restored["audio"]["output"]["voice_type"], "azure-standard")
 
     def test_model_labels_match_their_api_ids(self):

@@ -70,22 +70,24 @@ class PersonalizationTests(unittest.TestCase):
                 self.assertIn("greeting", source)
 
     def test_voice_choices_match_requested_catalog(self):
-        expected = {f"en-US-{name}:DragonHDLatestNeural" for name in ("Tessa", "Tyler", "Paige", "Colin", "Brian", "Emma")} | {
-            "en-IN-Diya:DragonHDLatestNeural", "zh-CN-Xiaoqi:DragonHDFlashLatestNeural", "zh-CN-Xiaoke:DragonHDFlashLatestNeural"}
+        expected = {f"en-US-{name}:DragonHDV3Neural" for name in ("Tessa", "Tyler", "Paige", "Colin")} | {
+            "en-US-Blushzephyr:DragonHDOmniV2Neural",
+            "en-IN-Diya:DragonHDV3Neural", "en-US-Brian:DragonHDLatestNeural", "en-US-Emma:DragonHDLatestNeural",
+            "zh-CN-Xiaoqi:DragonHDFlashLatestNeural", "zh-CN-Xiaoke:DragonHDFlashLatestNeural"}
         self.assertEqual(HD_VOICES, expected)
         self.assertEqual(MAI_FLASH_VOICES, {"en-US-Harper:MAI-Voice-2.1-Flash", "en-GB-Harry:MAI-Voice-2.1-Flash"})
         page = Path(__file__).with_name("public").joinpath("index.html").read_text(encoding="utf-8")
         import re
-        self.assertEqual(set(re.findall(r'<option value="([^"]+:DragonHD(?:Flash)?LatestNeural)"', page)), expected)
+        self.assertEqual(set(re.findall(r'<option value="([^"]+:DragonHD[^"]+)"', page)), expected)
         self.assertEqual(set(re.findall(r'<option value="([^"]+:MAI-Voice-2\.1-Flash)"', page)), MAI_FLASH_VOICES)
         for value, label in re.findall(r'<option value="([^"]+)"[^>]*>([^<]+)</option>', page):
             if value in HD_VOICES | MAI_FLASH_VOICES | NATIVE_VOICES:
                 self.assertEqual(label, value)
         native = re.search(r'<select id="native-voice".*?</select>', page, re.S).group()
         self.assertEqual(set(re.findall(r'<option value="([a-z]+)"', native)), NATIVE_VOICES)
-        self.assertIn('<option value="en-US-Tyler:DragonHDLatestNeural" selected>', page)
+        self.assertIn('<option value="en-US-Tyler:DragonHDV3Neural" selected>', page)
         definition = json.loads(Path(__file__).with_name("personalized-agent.json").read_text())
-        self.assertEqual(definition["audio"]["output"]["voice"], "en-US-Tyler:DragonHDLatestNeural")
+        self.assertEqual(definition["audio"]["output"]["voice"], "en-US-Tyler:DragonHDV3Neural")
 
     def test_english_policy_overrides_client_language(self):
         values = json.loads(personalization_header(frame()))

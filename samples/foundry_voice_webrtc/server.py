@@ -125,8 +125,10 @@ class SessionConfiguration:
 DEFAULT_AGENT_NAME = "webrtc-personalized-hd-demo"
 WEATHER_TOOLBOX_NAME = "weather"
 LANGUAGES = {"en-US": "English", "es-ES": "Spanish"}
-HD_VOICES = {f"en-US-{name}:DragonHDLatestNeural" for name in ("Tessa", "Tyler", "Paige", "Colin", "Brian", "Emma")} | {
-    "en-IN-Diya:DragonHDLatestNeural", "zh-CN-Xiaoqi:DragonHDFlashLatestNeural", "zh-CN-Xiaoke:DragonHDFlashLatestNeural"}
+HD_VOICES = {f"en-US-{name}:DragonHDV3Neural" for name in ("Tessa", "Tyler", "Paige", "Colin")} | {
+    "en-US-Blushzephyr:DragonHDOmniV2Neural",
+    "en-IN-Diya:DragonHDV3Neural", "en-US-Brian:DragonHDLatestNeural", "en-US-Emma:DragonHDLatestNeural",
+    "zh-CN-Xiaoqi:DragonHDFlashLatestNeural", "zh-CN-Xiaoke:DragonHDFlashLatestNeural"}
 MAI_FLASH_VOICES = {"en-US-Harper:MAI-Voice-2.1-Flash", "en-GB-Harry:MAI-Voice-2.1-Flash"}
 NATIVE_VOICES = {"ava", "andrew", "emma", "clara", "liam", "natasha", "rayn", "alvaro", "dalia", "jorge"}
 MODELS = {"gpt-realtime-2.1", "gpt-realtime-2.1-mini", "azure-realtime", FLASH_MODEL, "gpt-5.4"}
@@ -930,7 +932,7 @@ def model_definition(definition, model, transcription=None):
         output["voice"], output["voice_type"] = "ava", "azure-realtime-native"
     elif output.get("voice_type") == "azure-realtime-native" or (
             isinstance(output.get("voice"), dict) and output["voice"].get("type") == "azure-realtime-native"):
-        output["voice"], output["voice_type"] = "en-US-Tyler:DragonHDLatestNeural", "azure-standard"
+        output["voice"], output["voice_type"] = "en-US-Tyler:DragonHDV3Neural", "azure-standard"
     return updated
 
 
