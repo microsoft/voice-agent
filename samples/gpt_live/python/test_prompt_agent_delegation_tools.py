@@ -34,6 +34,14 @@ from transcript_common import TranscriptDisplay
 
 PROJECT_ENDPOINT = "https://sample.services.ai.azure.com/api/projects/test"
 LESSON = {"learner_name": direct.DEFAULT_LEARNER_NAME, "level": direct.DEFAULT_LEVEL}
+IQ_URL = "https://search.example.com/knowledgebases/hr/mcp"
+TOOL_ENV = {
+    "FOUNDRY_IQ_MCP_URL": IQ_URL,
+    "FOUNDRY_IQ_CONNECTION_ID": "kb-conn",
+    "FOUNDRY_TOOLBOX_NAME": "support",
+    "FOUNDRY_TOOLBOX_VERSION": "3",
+    "FOUNDRY_TOOLBOX_READ_ONLY_TOOL": "lookup",
+}
 
 
 def mock_transcript():
@@ -747,6 +755,89 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
                     )
                 self.assertEqual(self.handshakes, [])
                 self.assertEqual(self.project.deleted, [])
+
+    async def test_unsafe_iq_urls_fail_before_creation_without_echoing_the_url(self):
+        for url in (
+            "not a URL", "https:///mcp", "https://bad host/mcp",
+            "https://search.example.com:private/mcp", "https://search.example.com:8443/mcp",
+            IQ_URL.replace("https:", "http:"), IQ_URL.replace("https://", "https://user:private@"),
+            f"{IQ_URL}#private", f"{IQ_URL}?token=private", f"{IQ_URL}?api-version=2026-08-01&sig=private",
+            f"{IQ_URL}?api-version=private", f"{IQ_URL}?api-version=2026-08-01&api-version=2026-08-01",
+        ):
+            with self.subTest(url=url):
+                with self.assertRaisesRegex(DemoError, "FOUNDRY_IQ_MCP_URL") as error:
+                    await self.run_main(
+                        direct, direct.main, foundry_iq=True, session_events=live_session("iq"),
+                        environment={**TOOL_ENV, "FOUNDRY_IQ_MCP_URL": url},
+                    )
+                self.assertNotIn("private", str(error.exception))
+                self.assertEqual(self.project.created, [])
+
+    async def test_toolbox_only_conflicts_with_enabled_mcp_labels(self):
+        for flag, name in (("foundry_iq", "knowledge"), ("mcp", "mslearn")):
+            with self.subTest(name=name):
+                env = {**TOOL_ENV, "FOUNDRY_TOOLBOX_NAME": name}
+                with self.assertRaisesRegex(DemoError, "FOUNDRY_TOOLBOX_NAME"):
+                    await self.run_main(
+                        direct, direct.main, toolbox=True, environment=env, session_events=live_session("toolbox"),
+                        **{flag: True},
+                    )
+                self.assertEqual(self.project.created, [])
+                await self.run_main(
+                    direct, direct.main, toolbox=True, environment=env, session_events=live_session("toolbox"),
+                )
+                (tool,) = self.project.created[0]["definition"]["delegation"]["responses"]["tools"]
+                self.assertEqual(tool["toolbox_name"], name)
+
+    async def test_foundry_tools_use_references_in_responses_for_both_sources(self):
+        for run, options, endpoint in [
+            (direct.main, {}, IQ_URL),
+            (managed_model.main, {"model": "gpt-live-1", "backend": "gpt-6-luna"}, f"{IQ_URL}?api-version=2026-08-01-preview"),
+        ]:
+            with self.subTest(run=run):
+                await self.run_main(
+                    direct, run, session_events=live_session("conversation-tools"), foundry_iq=True, toolbox=True,
+                    environment={**TOOL_ENV, "FOUNDRY_IQ_MCP_URL": endpoint}, auto_delete=True, **options,
+                )
+                (agent,) = self.project.created
+                iq, toolbox = agent["definition"]["delegation"]["responses"]["tools"][-2:]
+                self.assertEqual(iq, {
+                    "type": "mcp", "server_label": "knowledge", "project_connection_id": "kb-conn",
+                    "server_url": endpoint,
+                    "allowed_tools": ["knowledge_base_retrieve"], "require_approval": "never",
+                })
+                self.assertEqual(toolbox, {
+                    "type": "toolbox", "toolbox_name": "support", "toolbox_version": "3",
+                    "allowed_tools": ["lookup"], "require_approval": "never",
+                })
+
+    async def test_native_mcp_is_sent_by_the_sdk_for_both_model_sources(self):
+        for source, run, options in [
+            ("self_deployed", direct.main, {}),
+            ("managed", managed_model.main, {"model": "gpt-live-1", "backend": "gpt-6-luna"}),
+        ]:
+            with self.subTest(source=source):
+                event = backend("response.output_item.done", item={
+                    "type": "mcp_call", "name": "search", "server_label": "docs", "status": "completed", "output": "private result",
+                })
+                await self.run_main(
+                    direct, run, session_events=live_session("conversation-mcp", event), mcp=True, auto_delete=True, **options
+                )
+                activity = str(self.transcript.update_agent_activity.call_args_list)
+                self.assertIn("[MCP] docs: search (completed)", activity)
+                self.assertNotIn("private result", activity)
+                (agent,) = self.project.created
+                definition = agent["definition"]
+                self.assertEqual(definition["model_type"], source)
+                self.assertEqual(definition["delegation"]["type"], "responses")
+                self.assertNotIn("tools", definition)
+                tools = definition["delegation"]["responses"]["tools"]
+                self.assertEqual(tools[-1], {
+                    "type": "mcp", "server_label": "mslearn", "server_url": "https://learn.microsoft.com/api/mcp",
+                    "allowed_tools": ["microsoft_docs_search"], "require_approval": "never",
+                })
+                self.assertEqual([tool["type"] for tool in tools[:-1]], ["function"] if source == "managed" else [])
+                self.assertEqual(self.project.deleted, [agent["name"]])
 
     async def test_managed_model_sample_needs_no_deployments(self):
         await self.run_main(

@@ -183,6 +183,74 @@ describe("HTTP surface", () => {
 });
 
 describe("agent lifecycle", () => {
+  const iqUrl = "https://search.example.com/knowledgebases/hr/mcp";
+  const toolEnv = {
+    FOUNDRY_IQ_MCP_URL: iqUrl,
+    FOUNDRY_IQ_CONNECTION_ID: "kb-conn",
+    FOUNDRY_TOOLBOX_NAME: "support",
+    FOUNDRY_TOOLBOX_VERSION: "3",
+    FOUNDRY_TOOLBOX_READ_ONLY_TOOL: "lookup",
+  };
+
+  it("rejects unsafe IQ endpoints before creation without echoing the URL", async () => {
+    for (const url of [
+      "not a URL", "https:///mcp", "https://bad host/mcp",
+      "https://search.example.com:private/mcp", "https://search.example.com:8443/mcp",
+      iqUrl.replace("https:", "http:"), iqUrl.replace("https://", "https://user:private@"),
+      `${iqUrl}#private`, `${iqUrl}?token=private`, `${iqUrl}?api-version=2026-08-01&sig=private`,
+      `${iqUrl}?api-version=private`, `${iqUrl}?api-version=2026-08-01&api-version=2026-08-01`,
+    ]) {
+      const project = new OfflineProject();
+      const env = { ...toolEnv, FOUNDRY_IQ_MCP_URL: url };
+      await assert.rejects(withServer({ argv: ["--foundry-iq"], env, project }, () => {}), (error) => {
+        assert.match(error.message, /FOUNDRY_IQ_MCP_URL/);
+        assert.doesNotMatch(error.message, /private/);
+        return true;
+      });
+      assert.deepEqual(project.created, []);
+    }
+  });
+
+  it("reserves only the MCP labels enabled alongside the toolbox", async () => {
+    for (const [flag, name] of [["--foundry-iq", "knowledge"], ["--mcp", "mslearn"]]) {
+      const project = new OfflineProject();
+      const env = { ...toolEnv, FOUNDRY_TOOLBOX_NAME: name };
+      await assert.rejects(withServer({ argv: [flag, "--toolbox"], env, project }, () => {}), /FOUNDRY_TOOLBOX_NAME/);
+      assert.deepEqual(project.created, []);
+      await withServer({ argv: ["--toolbox"], env }, ({ project }) => {
+        assert.equal(project.created[0].definition.delegation.responses.tools[0].toolbox_name, name);
+      });
+    }
+  });
+
+  for (const managed of [false, true]) {
+    const endpoint = managed ? `${iqUrl}?api-version=2026-08-01-preview` : iqUrl;
+    it(`attaches a pinned toolbox and IQ connection to ${managed ? "managed" : "self-deployed"} Responses`, () =>
+      withServer({
+        argv: [...(managed ? ["--managed-model"] : []), "--foundry-iq", "--toolbox"],
+        env: { ...toolEnv, FOUNDRY_IQ_MCP_URL: endpoint },
+      }, ({ project }) => {
+        const [agent] = project.created;
+        assert.deepEqual(agent.definition.delegation.responses.tools, [
+          { type: "mcp", server_label: "knowledge", server_url: endpoint,
+            project_connection_id: "kb-conn", allowed_tools: ["knowledge_base_retrieve"], require_approval: "never" },
+          { type: "toolbox", toolbox_name: "support", toolbox_version: "3", allowed_tools: ["lookup"], require_approval: "never" },
+        ]);
+      }));
+    it(`sends native MCP through the SDK for ${managed ? "managed" : "self-deployed"} GPT Live`, () =>
+      withServer({ argv: managed ? ["--managed-model", "--mcp"] : ["--mcp"] }, ({ project }) => {
+        const [agent] = project.created;
+        assert.equal(agent.definition.model_type, managed ? "managed" : "self_deployed");
+        assert.deepEqual(project.deploymentChecks(), managed ? [] : ["live-model", "text-model"]);
+        assert.equal(agent.definition.delegation.type, "responses");
+        assert.equal(agent.definition.delegation.responses.model, managed ? "gpt-6.1-sol" : "text-model");
+        assert.deepEqual(agent.definition.delegation.responses.tools, [{
+          type: "mcp", server_label: "mslearn", server_url: "https://learn.microsoft.com/api/mcp",
+          allowed_tools: ["microsoft_docs_search"], require_approval: "never",
+        }]);
+      }));
+  }
+
   it("creates a client-delegation agent with --client, ignoring AGENT_NAME", async () => {
     const project = new OfflineProject({ teacher: { version: "5", definition: {} } });
     const { running } = await start({ argv: ["--client", "--auto-delete"], project, env: { AGENT_NAME: "teacher" } });

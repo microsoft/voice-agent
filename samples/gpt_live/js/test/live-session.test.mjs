@@ -46,6 +46,19 @@ async function runSession({ agent = RESPONSES_AGENT, events = [], stopAfterMs = 
 const ofType = (messages, type) => messages.filter((message) => message.type === type);
 
 describe("Responses delegation session", () => {
+  it("shows remote MCP calls without returning function outputs or raw tool data", async () => {
+    const { messages, scripted } = await runSession({ events: [
+      live.started("conversation-mcp"), live.delegation("d1", "responses"),
+      live.backend("d1", "response.output_item.done", { item: {
+        type: "mcp_call", name: "search", server_label: "docs", status: "completed", output: "private result",
+      } }),
+      live.backend("d1", "response.completed"),
+    ] });
+    assert.ok(messages.some(({ delta }) => delta === "\n[MCP] docs: search (completed)\n"));
+    assert.ok(!JSON.stringify(messages).includes("private result"));
+    assert.ok(!scripted.commands().some((type) => type.startsWith("response.")));
+  });
+
   it("streams microphone audio and shows transcripts, delegation, and teacher audio", async () => {
     const { result, messages, scripted } = await runSession({
       events: [

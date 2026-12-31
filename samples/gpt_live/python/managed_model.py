@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Talk to a GPT Live agent on a managed GPT Live model that Voice Live hosts (model_type=managed).
 
-Its Responses backend can call a local get_current_datetime function, which this app runs.
+Its Responses backend can call a local get_current_datetime function and, with --mcp, Microsoft Learn.
 """
 
 from pathlib import Path
@@ -75,7 +75,7 @@ def agent_definition(model=MANAGED_MODELS[0], backend=MANAGED_BACKENDS[0]):
         structured_inputs=lesson_inputs(),
         audio=live_audio(),
         # A managed model delegates to one of its own Responses backends, not to a
-        # deployment in your project. Function tools work there; web search does not.
+        # deployment in your project. Functions and remote MCP work there; web search does not.
         delegation=VoiceAgentLiveResponsesDelegation(
             responses=LiveResponsesDelegationSettingsInputParam(
                 model=backend,
@@ -110,6 +110,7 @@ async def main(*, model, backend, input_wav=None, auto_delete=False, **lesson):
 
 
 def add_arguments(parser):
+    sample.add_mcp_argument(parser)
     parser.add_argument(
         "--model",
         default=MANAGED_MODELS[0],

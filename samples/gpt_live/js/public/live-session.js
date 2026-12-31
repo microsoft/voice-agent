@@ -197,6 +197,17 @@ export class LiveEventTranslator {
     const backend = event.event ?? {};
     const kind = backend.type;
     const id = event.delegation_id ?? "uncorrelated-backend";
+    if (kind === "response.output_item.done" && !this.managedDelegation) {
+      const item = backend.item ?? {};
+      if (item.type === "mcp_approval_request") {
+        throw new Error("This tool needs approval. Use a client with MCP review; this sample never auto-approves requests.");
+      }
+      if (["mcp_list_tools", "mcp_call"].includes(item.type)) {
+        const status = item.error ? "failed" : (item.status ?? "done");
+        this.send({ type: "delegation", id, title: `${this.title} → ${this.backendModel}`, status: `MCP: ${status}`,
+          delta: `\n[MCP] ${item.server_label}: ${item.name ?? "list tools"} (${status})\n` });
+      }
+    }
     if (kind in BACKEND_STATUSES) {
       let status = BACKEND_STATUSES[kind];
       if (kind === "response.completed" && this.forwarded.has(id)) {
