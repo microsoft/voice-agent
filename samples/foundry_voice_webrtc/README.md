@@ -862,6 +862,7 @@ The configured HD voices are:
 - `en-US-Tyler:DragonHDV3Neural`
 - `en-US-Paige:DragonHDV3Neural`
 - `en-US-Colin:DragonHDV3Neural`
+- `en-US-Blushzephyr:DragonHDOmniV2Neural`
 - `en-US-Brian:DragonHDLatestNeural`
 - `en-US-Emma:DragonHDLatestNeural`
 - `en-IN-Diya:DragonHDV3Neural`

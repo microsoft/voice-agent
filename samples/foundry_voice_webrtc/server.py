@@ -126,6 +126,7 @@ DEFAULT_AGENT_NAME = "webrtc-personalized-hd-demo"
 WEATHER_TOOLBOX_NAME = "weather"
 LANGUAGES = {"en-US": "English", "es-ES": "Spanish"}
 HD_VOICES = {f"en-US-{name}:DragonHDV3Neural" for name in ("Tessa", "Tyler", "Paige", "Colin")} | {
+    "en-US-Blushzephyr:DragonHDOmniV2Neural",
     "en-IN-Diya:DragonHDV3Neural", "en-US-Brian:DragonHDLatestNeural", "en-US-Emma:DragonHDLatestNeural",
     "zh-CN-Xiaoqi:DragonHDFlashLatestNeural", "zh-CN-Xiaoke:DragonHDFlashLatestNeural"}
 MAI_FLASH_VOICES = {"en-US-Harper:MAI-Voice-2.1-Flash", "en-GB-Harry:MAI-Voice-2.1-Flash"}

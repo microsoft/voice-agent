@@ -71,6 +71,7 @@ class PersonalizationTests(unittest.TestCase):
 
     def test_voice_choices_match_requested_catalog(self):
         expected = {f"en-US-{name}:DragonHDV3Neural" for name in ("Tessa", "Tyler", "Paige", "Colin")} | {
+            "en-US-Blushzephyr:DragonHDOmniV2Neural",
             "en-IN-Diya:DragonHDV3Neural", "en-US-Brian:DragonHDLatestNeural", "en-US-Emma:DragonHDLatestNeural",
             "zh-CN-Xiaoqi:DragonHDFlashLatestNeural", "zh-CN-Xiaoke:DragonHDFlashLatestNeural"}
         self.assertEqual(HD_VOICES, expected)
